@@ -33,6 +33,7 @@
         
         .btn { display: inline-block; padding: 10px 20px; border-radius: 6px; font-weight: bold; background: var(--green); color: white; border: none; cursor: pointer; transition: 0.2s; font-size: 14px; text-decoration: none; }
         .btn:hover { background: var(--green-dark); }
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
         .btn-gold { background: var(--gold); color: var(--green-dark); }
         .btn-gold:hover { background: #e0b334; }
         .btn-danger { background: #d9534f; }
@@ -42,9 +43,15 @@
         .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
         .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
         .hidden { display: none !important; }
+
+        .roles-checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; background: #fff; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+        .role-check-item { display: flex; align-items: center; gap: 6px; font-weight: normal !important; margin-bottom: 0 !important; cursor: pointer; font-size: 14px !important; }
+        .role-check-item input[type="checkbox"] { width: auto; cursor: pointer; }
         
         .data-card { background: var(--green-light); padding: 15px; border-radius: 8px; margin-bottom: 15px; }
         .data-item { background: white; padding: 10px; margin-top: 8px; border-radius: 6px; font-size: 14px; border-left: 4px solid var(--green); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        
+        .action-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e9ecef; }
         
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
         .modal-content { background: white; padding: 25px; border-radius: 10px; width: 100%; max-width: 550px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); max-height: 80vh; overflow-y: auto; }
@@ -116,7 +123,6 @@
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                 <h3 id="userGreeting" style="color: var(--green-dark);">Welcome</h3>
                 <div style="display: flex; gap: 10px; align-items: center;">
-                    <button id="openPwdModalBtn" class="btn btn-gold" style="font-size: 13px; padding: 6px 12px;">🔑 Change Password</button>
                     <button id="logoutBtn" class="btn btn-danger">Logout</button>
                 </div>
             </div>
@@ -125,21 +131,31 @@
             <div id="adminView" class="hidden">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
                     <h4 style="color: var(--green);" id="dashboardTitleHeading">Admin / Principal Dashboard</h4>
-                    <button id="openRecycleBinBtn" class="btn btn-danger" style="font-size: 13px; padding: 6px 12px;">🗑️ Recycle Bin</button>
+                    <button id="openRecycleBinBtn" class="btn btn-danger btn-sm">🗑️ Recycle Bin</button>
+                </div>
+
+                <!-- Quick Action Buttons for Admin & Principal -->
+                <div class="action-bar">
+                    <button type="button" id="toggleCreateUserBtn" class="btn btn-sm">➕ Create User</button>
+                    <button type="button" id="toggleFeeSectionBtn" class="btn btn-gold btn-sm">💰 Add / Generate Fee</button>
+                    <button type="button" id="toggleTeacherAttBtn" class="btn btn-sm" style="background: var(--green-dark);">📅 Teachers Attendance</button>
+                    <button type="button" id="toggleViewMarksBtn" class="btn btn-sm" style="background: #17a2b8;">📊 View Student Marks</button>
                 </div>
                 
-                <!-- Dynamic Create User Form -->
-                <form id="createUserForm" style="max-width: 450px; margin-bottom: 25px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
-                    <h5 style="margin-bottom: 10px; color: var(--green-dark);">Create New User Account</h5>
+                <!-- Dynamic Create User Form with Multi-Role Support -->
+                <form id="createUserForm" style="max-width: 480px; margin-bottom: 25px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <h5 style="margin-bottom: 10px; color: var(--green-dark);">Create New User Account (Single or Multiple Roles)</h5>
+                    
                     <div class="form-group">
-                        <label>Role</label>
-                        <select id="newUserRole">
-                            <option value="student">Student</option>
-                            <option value="teacher">Teacher</option>
-                            <option value="admin">Admin</option>
-                            <option value="principal">Principal</option>
-                        </select>
+                        <label>Select Role(s) - Ek se zyada bhi select kar sakte hain (e.g. Teacher + Admin)</label>
+                        <div class="roles-checkbox-group" id="newUserRolesGroup">
+                            <label class="role-check-item"><input type="checkbox" class="role-checkbox" value="student" checked> Student</label>
+                            <label class="role-check-item"><input type="checkbox" class="role-checkbox" value="teacher"> Teacher</label>
+                            <label class="role-check-item"><input type="checkbox" class="role-checkbox" value="admin"> Admin</label>
+                            <label class="role-check-item"><input type="checkbox" class="role-checkbox" value="principal"> Principal</label>
+                        </div>
                     </div>
+
                     <div class="form-group">
                         <label>Full Name</label>
                         <input type="text" id="newUserName" required placeholder="Ali Khan">
@@ -157,7 +173,12 @@
                     <div id="studentFields">
                         <div class="form-group">
                             <label>Assigned Class (e.g. 10th)</label>
-                            <input type="text" id="newUserClass" placeholder="e.g. 10th Class">
+                            <select id="newUserClass">
+                                <option value="9th">9th Class</option>
+                                <option value="10th">10th Class</option>
+                                <option value="11th">11th Class</option>
+                                <option value="12th">12th Class</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label>Monthly Fee Amount</label>
@@ -165,25 +186,25 @@
                         </div>
                     </div>
 
-                    <!-- Teacher Specific Fields -->
+                    <!-- Teacher Specific Fields (Class Limit Removed) -->
                     <div id="teacherFields" class="hidden">
                         <div class="form-group">
-                            <label>Assigned Class</label>
-                            <input type="text" id="teacherAssignedClass" placeholder="e.g. 9th Class">
-                        </div>
-                        <div class="form-group">
-                            <label>Assigned Subject & Code</label>
+                            <label>Primary Subject & Teacher Code</label>
                             <input type="text" id="newUserSubject" placeholder="e.g. Mathematics | Code: T-101">
                         </div>
+                        <p style="font-size: 12px; color: var(--green); margin-bottom: 10px;">ℹ️ Note: Teacher ko har class (9th to 12th) ka access hasil hoga.</p>
                     </div>
 
                     <button type="submit" class="btn">Create Account</button>
                     <p id="adminStatus" style="margin-top: 10px; font-weight: bold;"></p>
                 </form>
 
-                <!-- Advanced Custom Multi-Month Fee Challan Generator -->
-                <div class="data-card" style="background: #e2f0d9; border-left: 4px solid #385723; margin-bottom: 20px;">
-                    <h5 style="color: #385723; margin-bottom: 8px;">⚡ Custom Multi-Month Fee Challan Generator</h5>
+                <!-- Separate Fee Add / Challan Generator Interface (Only Admin & Principal) -->
+                <div id="feeGeneratorWrapper" class="data-card hidden" style="background: #e2f0d9; border-left: 4px solid #385723; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h5 style="color: #385723;">⚡ Custom Multi-Month Fee Challan Generator (Admin & Principal Only)</h5>
+                        <button type="button" id="closeFeeSectionBtn" class="btn btn-danger btn-sm">✖ Close</button>
+                    </div>
                     <p style="font-size: 12px; color: #555; margin-bottom: 10px;">Student email likhein, mahine select karein aur har mahine ki alag fee aur discount enter karein.</p>
                     
                     <div class="form-group">
@@ -192,7 +213,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Select Months (Aap multiple select kar sakte hain)</label>
+                        <label>Select Months (Ctrl/Cmd press karke multiple select karein)</label>
                         <select id="customMonthsSelect" multiple style="height: 120px;">
                             <option value="January">January</option>
                             <option value="February">February</option>
@@ -209,7 +230,7 @@
                         </select>
                     </div>
 
-                    <button type="button" id="loadMonthsInputsBtn" class="btn btn-gold" style="margin-bottom: 10px; font-size: 13px;">Set Monthly Breakdown</button>
+                    <button type="button" id="loadMonthsInputsBtn" class="btn btn-gold btn-sm" style="margin-bottom: 10px;">Set Monthly Breakdown</button>
                     
                     <div id="monthlyAmountsContainer" style="margin-bottom: 15px;"></div>
 
@@ -222,35 +243,48 @@
                     <p id="customChallanStatus" style="margin-top: 8px; font-weight: bold; font-size: 13px;"></p>
                 </div>
 
-                <!-- Marks / Grades Management Section -->
-                <div class="data-card" id="adminMarksCard" style="background: #d4edda; border-left: 4px solid var(--green); margin-bottom: 20px;">
-                    <h5 style="color: var(--green-dark); margin-bottom: 10px;">📊 Add Student Marks & Grades</h5>
-                    <div class="form-group">
-                        <label>Student Email</label>
-                        <input type="text" id="adminGradeStudentEmail" placeholder="student@school.com">
+                <!-- View Student Marks Section (For Admin & Principal to inspect Teacher-added marks) -->
+                <div id="adminViewMarksSection" class="data-card hidden" style="background: #e8f4f8; border-left: 4px solid #17a2b8; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h5 style="color: #0c5460;">📊 All Students Test & Exam Marks (Added by Teachers)</h5>
+                        <button type="button" id="refreshMarksBtn" class="btn btn-sm" style="background: #17a2b8;">🔄 Refresh</button>
                     </div>
                     <div class="form-group">
-                        <label>Category Type</label>
-                        <select id="adminGradeCategory">
-                            <option value="Test">Weekly / Monthly Test</option>
-                            <option value="Exam">Term / Final Exam</option>
-                        </select>
+                        <input type="text" id="filterMarksByEmail" placeholder="Search by Student Email or Subject...">
                     </div>
-                    <div class="form-group">
-                        <label>Subject & Title</label>
-                        <input type="text" id="adminTestName" placeholder="Misal: Math Mid-Term Exam / Test 1">
-                    </div>
-                    <div class="form-group">
-                        <label>Marks Obtained / Total Marks</label>
-                        <input type="text" id="adminMarksObtained" placeholder="Misal: 45 / 50 (Grade: A+)">
-                    </div>
-                    <button type="button" id="adminSaveGradeBtn" class="btn">Save Marks</button>
-                    <p id="adminGradeMsg" style="margin-top: 5px; font-weight: bold; font-size: 13px;"></p>
+                    <div id="allStudentMarksList" style="max-height: 300px; overflow-y: auto;">Loading marks...</div>
                 </div>
 
-                <div class="data-card" style="background: #eef7f2;">
-                    <h5 style="margin-bottom: 10px; color: var(--green-dark);">Mark Teachers Attendance Today</h5>
-                    <div id="teacherAttendanceList">Loading teachers...</div>
+                <!-- Teachers Attendance Mark & Month-wise History Section (Principal & Admin) -->
+                <div id="teacherAttendanceSection" class="data-card" style="background: #eef7f2; border-left: 4px solid var(--green);">
+                    <h5 style="margin-bottom: 10px; color: var(--green-dark);">📅 Mark Teachers Attendance (Principal / Admin Permission)</h5>
+                    <p id="liveClockDisplay" style="font-size: 12px; color: var(--green); font-weight: bold; margin-bottom: 10px;"></p>
+                    <div id="teacherAttendanceList" style="margin-bottom: 15px;">Loading teachers...</div>
+                    <p id="teacherAttMarkStatus" style="font-weight: bold; font-size: 13px; margin-bottom: 15px;"></p>
+
+                    <hr style="border: 0.5px solid #cde4d7; margin: 15px 0;">
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                        <h5 style="color: var(--green-dark);">🗂️ Monthly Teacher Attendance Records</h5>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <label style="font-size: 13px; font-weight: bold;">Select Month:</label>
+                            <select id="attMonthFilter" style="padding: 6px; border-radius: 5px; border: 1px solid #ccc;">
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="monthlyTeacherAttRecords" style="max-height: 300px; overflow-y: auto;">Loading records...</div>
                 </div>
 
                 <hr style="margin: 20px 0;">
@@ -262,12 +296,19 @@
                 </div>
             </div>
 
-            <!-- TEACHER VIEW -->
-            <div id="teacherView" class="hidden">
+            <!-- TEACHER VIEW (Also shown if user has Teacher role alongside Admin/Principal) -->
+            <div id="teacherView" class="hidden" style="margin-top: 25px; border-top: 2px solid var(--gold); padding-top: 20px;">
                 <h4 style="margin-bottom: 15px; color: var(--green);">Teacher Attendance & Test Portal</h4>
+
+                <!-- Teacher Separate Action Buttons -->
+                <div class="action-bar">
+                    <button type="button" id="teacherOpenAttTabBtn" class="btn btn-sm">📋 Mark Students Attendance</button>
+                    <button type="button" id="teacherOpenMarksTabBtn" class="btn btn-gold btn-sm">📝 Add Test / Exam Marks</button>
+                </div>
                 
-                <div style="background: var(--green-light); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <h5 style="margin-bottom: 15px; color: var(--green-dark);">Mark Students Attendance Workflow</h5>
+                <!-- Students Attendance Section (All Classes Unlocked) -->
+                <div id="teacherStudentAttWrapper" style="background: var(--green-light); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h5 style="margin-bottom: 15px; color: var(--green-dark);">Mark Students Attendance (All Classes Accessible)</h5>
 
                     <div class="form-group">
                         <label>1. Select Class</label>
@@ -304,9 +345,12 @@
                     </div>
                 </div>
 
-                <!-- Teacher Marks Entry Section -->
-                <div class="data-card" style="background: #d4edda; border-left: 4px solid var(--green); margin-bottom: 20px;">
-                    <h5 style="color: var(--green-dark); margin-bottom: 10px;">📊 Add Student Marks & Grades (Teacher)</h5>
+                <!-- Separate Teacher Marks Entry Section -->
+                <div id="teacherMarksWrapper" class="data-card hidden" style="background: #d4edda; border-left: 4px solid var(--green); margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h5 style="color: var(--green-dark);">📝 Add Student Test & Exam Marks</h5>
+                        <button type="button" id="teacherCloseMarksBtn" class="btn btn-danger btn-sm">✖ Close</button>
+                    </div>
                     <div class="form-group">
                         <label>Student Email</label>
                         <input type="text" id="teacherGradeStudentEmail" placeholder="student@school.com">
@@ -359,30 +403,6 @@
                     <div id="studentExamMarksList">Loading exam marks...</div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- CHANGE PASSWORD MODAL -->
-    <div id="pwdModal" class="modal hidden">
-        <div class="modal-content">
-            <h4 style="color: var(--green-dark); margin-bottom: 15px;">Change Password</h4>
-            <div class="form-group">
-                <label>Current Password</label>
-                <input type="password" id="currentPassword" placeholder="••••••••">
-            </div>
-            <div class="form-group">
-                <label>New Password (Min 6 chars)</label>
-                <input type="password" id="newPassword" placeholder="••••••••">
-            </div>
-            <div class="form-group">
-                <label>Confirm New Password</label>
-                <input type="password" id="confirmPassword" placeholder="••••••••">
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
-                <button type="button" id="closePwdModalBtn" class="btn btn-danger">Cancel</button>
-                <button type="button" id="submitNewPwdBtn" class="btn">Update</button>
-            </div>
-            <p id="pwdModalStatus" style="margin-top: 10px; font-weight: bold; font-size: 13px;"></p>
         </div>
     </div>
 
@@ -440,7 +460,59 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
-        let currentUserRole = "";
+        let currentUserRoles = []; // Array of roles e.g. ["teacher", "admin"]
+        let currentUserName = "";
+        let allCachedMarks = [];
+
+        // Helper to normalize roles from user document (supports both `roles: [...]` and legacy `role: "..."`)
+        function extractUserRoles(userData) {
+            let roles = [];
+            if (Array.isArray(userData.roles)) {
+                roles = userData.roles.map(r => (r || "").toLowerCase().trim()).filter(Boolean);
+            }
+            if (userData.role) {
+                const singleRole = (userData.role || "").toLowerCase().trim();
+                if (singleRole && !roles.includes(singleRole)) {
+                    roles.push(singleRole);
+                }
+            }
+            return roles;
+        }
+
+        function hasRole(roleName) {
+            return currentUserRoles.includes(roleName.toLowerCase());
+        }
+
+        // Helper for Full Date, Day, Month, Year & Time
+        function getFullDateTimeDetails() {
+            const now = new Date();
+            const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            
+            const dayName = days[now.getDay()];
+            const monthName = months[now.getMonth()];
+            const dateNum = now.getDate();
+            const yearNum = now.getFullYear();
+            const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            
+            return {
+                day: dayName,
+                month: monthName,
+                date: dateNum,
+                year: yearNum,
+                time: timeStr,
+                fullFormatted: `${dayName}, ${monthName} ${dateNum}, ${yearNum} | ${timeStr}`,
+                timestamp: now.getTime()
+            };
+        }
+
+        // Update Live Clock on Attendance Panel
+        setInterval(() => {
+            const clockEl = document.getElementById("liveClockDisplay");
+            if (clockEl) {
+                clockEl.textContent = "Current Date & Time: " + getFullDateTimeDetails().fullFormatted;
+            }
+        }, 1000);
 
         // Navigation
         const frontPageSection = document.getElementById("frontPageSection");
@@ -466,47 +538,96 @@
 
         if (document.getElementById("logoutBtn")) document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
-        // Dynamic Form Fields toggle based on Role
-        const newUserRoleSelect = document.getElementById("newUserRole");
+        // Admin / Principal Action Bar Toggles
+        const createUserFormEl = document.getElementById("createUserForm");
+        const feeGeneratorWrapper = document.getElementById("feeGeneratorWrapper");
+        const teacherAttendanceSection = document.getElementById("teacherAttendanceSection");
+        const adminViewMarksSection = document.getElementById("adminViewMarksSection");
+
+        if (document.getElementById("toggleCreateUserBtn")) {
+            document.getElementById("toggleCreateUserBtn").onclick = () => {
+                createUserFormEl.classList.toggle("hidden");
+            };
+        }
+
+        if (document.getElementById("toggleFeeSectionBtn")) {
+            document.getElementById("toggleFeeSectionBtn").onclick = () => {
+                if (!hasRole("admin") && !hasRole("principal")) {
+                    alert("Access Denied: Sirf Admin aur Principal fee add kar sakte hain.");
+                    return;
+                }
+                feeGeneratorWrapper.classList.toggle("hidden");
+            };
+        }
+
+        if (document.getElementById("closeFeeSectionBtn")) {
+            document.getElementById("closeFeeSectionBtn").onclick = () => {
+                feeGeneratorWrapper.classList.add("hidden");
+            };
+        }
+
+        if (document.getElementById("toggleTeacherAttBtn")) {
+            document.getElementById("toggleTeacherAttBtn").onclick = () => {
+                teacherAttendanceSection.classList.toggle("hidden");
+            };
+        }
+
+        if (document.getElementById("toggleViewMarksBtn")) {
+            document.getElementById("toggleViewMarksBtn").onclick = () => {
+                adminViewMarksSection.classList.toggle("hidden");
+                if (!adminViewMarksSection.classList.contains("hidden")) {
+                    loadAllStudentMarksForAdmin();
+                }
+            };
+        }
+
+        // Dynamic Form Fields toggle based on Selected Checkboxes (supports multiple roles)
+        const roleCheckboxes = document.querySelectorAll(".role-checkbox");
         const studentFields = document.getElementById("studentFields");
         const teacherFields = document.getElementById("teacherFields");
 
-        if (newUserRoleSelect) {
-            newUserRoleSelect.addEventListener("change", () => {
-                const role = newUserRoleSelect.value;
-                if (role === "student") {
-                    studentFields.classList.remove("hidden");
-                    teacherFields.classList.add("hidden");
-                } else if (role === "teacher") {
-                    studentFields.classList.add("hidden");
-                    teacherFields.classList.remove("hidden");
-                } else {
-                    studentFields.classList.add("hidden");
-                    teacherFields.classList.add("hidden");
-                }
-            });
+        function syncRoleFormFields() {
+            const checkedRoles = Array.from(document.querySelectorAll(".role-checkbox:checked")).map(cb => cb.value);
+            if (checkedRoles.includes("student")) {
+                studentFields.classList.remove("hidden");
+            } else {
+                studentFields.classList.add("hidden");
+            }
+
+            if (checkedRoles.includes("teacher")) {
+                teacherFields.classList.remove("hidden");
+            } else {
+                teacherFields.classList.add("hidden");
+            }
         }
 
-        // CREATE NEW USER ACCOUNT HANDLER (Auth + Firestore integration)
-        const createUserForm = document.getElementById("createUserForm");
-        if (createUserForm) {
-            createUserForm.addEventListener("submit", async (e) => {
+        roleCheckboxes.forEach(cb => cb.addEventListener("change", syncRoleFormFields));
+
+        // CREATE NEW USER ACCOUNT HANDLER (Saves `roles` array + primary `role`)
+        if (createUserFormEl) {
+            createUserFormEl.addEventListener("submit", async (e) => {
                 e.preventDefault();
-                const role = document.getElementById("newUserRole").value;
+                const selectedRoles = Array.from(document.querySelectorAll(".role-checkbox:checked")).map(cb => cb.value);
                 const name = document.getElementById("newUserName").value;
                 const email = document.getElementById("newUserEmail").value;
                 const password = document.getElementById("newUserPassword").value;
                 const status = document.getElementById("adminStatus");
 
-                let uClass = "";
+                if (selectedRoles.length === 0) {
+                    status.style.color = "red";
+                    status.textContent = "Kam az kam ek role select karna lazmi hai.";
+                    return;
+                }
+
+                let uClass = selectedRoles.includes("teacher") ? "All Classes" : "";
                 let monthlyFee = 0;
                 let subject = "";
 
-                if (role === "student") {
+                if (selectedRoles.includes("student")) {
                     uClass = document.getElementById("newUserClass").value;
                     monthlyFee = Number(document.getElementById("newUserMonthlyFee").value || 3000);
-                } else if (role === "teacher") {
-                    uClass = document.getElementById("teacherAssignedClass").value;
+                }
+                if (selectedRoles.includes("teacher")) {
                     subject = document.getElementById("newUserSubject").value;
                 }
 
@@ -527,7 +648,8 @@
                     await setDoc(doc(db, "users", newUid), {
                         name: name,
                         email: email,
-                        role: role,
+                        role: selectedRoles[0],
+                        roles: selectedRoles,
                         class: uClass,
                         monthlyFee: monthlyFee,
                         subject: subject,
@@ -535,9 +657,12 @@
                     });
 
                     status.style.color = "green";
-                    status.textContent = `✅ Account successfully created for ${name} (${role.toUpperCase()})!`;
-                    createUserForm.reset();
+                    status.textContent = `✅ Account successfully created for ${name} (${selectedRoles.map(r => r.toUpperCase()).join(" + ")})!`;
+                    createUserFormEl.reset();
+                    document.querySelector('.role-checkbox[value="student"]').checked = true;
+                    syncRoleFormFields();
                     loadAllUsersList();
+                    loadAdminTeachersList();
                 } catch (err) {
                     status.style.color = "red";
                     status.textContent = "Error: " + err.message;
@@ -545,7 +670,7 @@
             });
         }
 
-        // Custom Multi-Month Fee Challan Generator Logic
+        // Custom Multi-Month Fee Challan Generator Logic (Only Admin & Principal)
         const loadMonthsInputsBtn = document.getElementById("loadMonthsInputsBtn");
         const monthlyAmountsContainer = document.getElementById("monthlyAmountsContainer");
         
@@ -575,7 +700,12 @@
         const generateCustomChallanBtn = document.getElementById("generateCustomChallanBtn");
         if (generateCustomChallanBtn) {
             generateCustomChallanBtn.addEventListener("click", async () => {
-                const email = document.getElementById("customChallanStudentEmail").value;
+                if (!hasRole("admin") && !hasRole("principal")) {
+                    alert("Unauthorized: Sirf Admin aur Principal fee add kar sakte hain.");
+                    return;
+                }
+
+                const email = document.getElementById("customChallanStudentEmail").value.trim();
                 const discountInput = document.getElementById("customChallanDiscount").value;
                 const statusMsg = document.getElementById("customChallanStatus");
 
@@ -618,7 +748,8 @@
                         hasDiscount: discount > 0,
                         totalAmount: totalPayable,
                         status: "Pending",
-                        createdAt: new Date().toLocaleDateString()
+                        issuedBy: `${currentUserName} (${currentUserRoles.map(r => r.toUpperCase()).join(" + ")})`,
+                        createdAt: getFullDateTimeDetails().fullFormatted
                     });
 
                     statusMsg.style.color = "green";
@@ -633,6 +764,7 @@
             });
         }
 
+        // Auth State Listener (Supports Multiple Roles e.g. Teacher + Admin)
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 document.getElementById("loginSection").classList.add("hidden");
@@ -641,81 +773,184 @@
                     const userDoc = await getDoc(doc(db, "users", user.uid));
                     if (userDoc.exists()) {
                         const userData = userDoc.data();
-                        currentUserRole = (userData.role || "").toLowerCase();
-                        document.getElementById("userGreeting").textContent = `Welcome, ${userData.name} (${currentUserRole.toUpperCase()})`;
+                        currentUserRoles = extractUserRoles(userData);
+                        currentUserName = userData.name || "User";
+                        const roleLabel = currentUserRoles.length > 0 
+                            ? currentUserRoles.map(r => r.toUpperCase()).join(" + ") 
+                            : "USER";
+
+                        document.getElementById("userGreeting").textContent = `Welcome, ${currentUserName} (${roleLabel})`;
 
                         document.getElementById("adminView").classList.add("hidden");
                         document.getElementById("teacherView").classList.add("hidden");
                         document.getElementById("studentView").classList.add("hidden");
 
-                        const createUserForm = document.getElementById("createUserForm");
-                        const dashboardTitleHeading = document.getElementById("dashboardTitleHeading");
-                        const adminMarksCard = document.getElementById("adminMarksCard");
+                        const isAdminOrPrincipal = hasRole("admin") || hasRole("principal");
+                        const isTeacher = hasRole("teacher");
+                        const isStudent = hasRole("student");
 
-                        if (currentUserRole === "admin" || currentUserRole === "principal") {
+                        if (isAdminOrPrincipal) {
                             document.getElementById("adminView").classList.remove("hidden");
-                            if (createUserForm) createUserForm.classList.remove("hidden");
-                            if (currentUserRole === "principal") {
-                                if (adminMarksCard) adminMarksCard.classList.add("hidden");
-                                if (dashboardTitleHeading) dashboardTitleHeading.textContent = "Principal Monitoring & Account Creation Dashboard";
-                            } else {
-                                if (adminMarksCard) adminMarksCard.classList.remove("hidden");
-                                if (dashboardTitleHeading) dashboardTitleHeading.textContent = "Admin Dashboard";
+                            const dashboardTitleHeading = document.getElementById("dashboardTitleHeading");
+                            if (dashboardTitleHeading) {
+                                dashboardTitleHeading.textContent = hasRole("principal") 
+                                    ? "Principal Dashboard (Attendance, Fees & Monitoring)" 
+                                    : "Admin Dashboard";
                             }
-                            loadAdminTeachersList(currentUserRole);
+
+                            const currentMonthName = getFullDateTimeDetails().month;
+                            const monthFilterEl = document.getElementById("attMonthFilter");
+                            if (monthFilterEl) monthFilterEl.value = currentMonthName;
+
+                            loadAdminTeachersList();
+                            loadMonthlyTeacherAttendance(currentMonthName);
                             loadAllUsersList();
-                        } else if (currentUserRole === "teacher") {
+                        }
+
+                        if (isTeacher) {
                             document.getElementById("teacherView").classList.remove("hidden");
-                            const teacherClass = userData.class || userData.assignedClass || "";
                             const classSelect = document.getElementById("stepClassSelect");
-                            if (classSelect && teacherClass) {
-                                classSelect.value = teacherClass;
+                            if (classSelect) {
+                                classSelect.value = "";
                                 classSelect.disabled = false;
                             }
-                        } else if (currentUserRole === "student") {
+                        }
+
+                        if (isStudent) {
                             document.getElementById("studentView").classList.remove("hidden");
                             loadStudentData(userData);
                         }
                     }
                 } catch (err) { console.error(err); }
             } else {
+                currentUserRoles = [];
                 document.getElementById("loginSection").classList.remove("hidden");
                 document.getElementById("dashboardSection").classList.add("hidden");
             }
         });
 
-        // SAVE MARKS / GRADES (ADMIN)
-        const adminSaveGradeBtn = document.getElementById("adminSaveGradeBtn");
-        if (adminSaveGradeBtn) {
-            adminSaveGradeBtn.addEventListener("click", async () => {
-                const email = document.getElementById("adminGradeStudentEmail").value;
-                const category = document.getElementById("adminGradeCategory").value;
-                const test = document.getElementById("adminTestName").value;
-                const marks = document.getElementById("adminMarksObtained").value;
-                const msg = document.getElementById("adminGradeMsg");
+        // TEACHER PORTAL: Separate Tabs & Student Attendance Workflow (All Classes)
+        const teacherOpenAttTabBtn = document.getElementById("teacherOpenAttTabBtn");
+        const teacherOpenMarksTabBtn = document.getElementById("teacherOpenMarksTabBtn");
+        const teacherCloseMarksBtn = document.getElementById("teacherCloseMarksBtn");
+        const teacherStudentAttWrapper = document.getElementById("teacherStudentAttWrapper");
+        const teacherMarksWrapper = document.getElementById("teacherMarksWrapper");
 
-                if (!email || !test || !marks) {
-                    msg.style.color = "red";
-                    msg.textContent = "Tamam fields fill karna lazmi hain.";
-                    return;
+        if (teacherOpenAttTabBtn) {
+            teacherOpenAttTabBtn.onclick = () => {
+                teacherStudentAttWrapper.classList.remove("hidden");
+                teacherMarksWrapper.classList.add("hidden");
+            };
+        }
+        if (teacherOpenMarksTabBtn) {
+            teacherOpenMarksTabBtn.onclick = () => {
+                teacherMarksWrapper.classList.remove("hidden");
+                teacherStudentAttWrapper.classList.add("hidden");
+            };
+        }
+        if (teacherCloseMarksBtn) {
+            teacherCloseMarksBtn.onclick = () => {
+                teacherMarksWrapper.classList.add("hidden");
+                teacherStudentAttWrapper.classList.remove("hidden");
+            };
+        }
+
+        // Step 1 & 2: Class & Subject Selection for Students Attendance
+        const stepClassSelect = document.getElementById("stepClassSelect");
+        const stepSubjectBox = document.getElementById("stepSubjectBox");
+        const stepSubjectInput = document.getElementById("stepSubjectInput");
+        const stepStudentsBox = document.getElementById("stepStudentsBox");
+
+        if (stepClassSelect) {
+            stepClassSelect.addEventListener("change", () => {
+                if (stepClassSelect.value) {
+                    stepSubjectBox.classList.remove("hidden");
+                    if (stepSubjectInput.value) loadStudentsForClass(stepClassSelect.value);
+                } else {
+                    stepSubjectBox.classList.add("hidden");
+                    stepStudentsBox.classList.add("hidden");
                 }
+            });
+        }
+
+        if (stepSubjectInput) {
+            stepSubjectInput.addEventListener("change", () => {
+                if (stepClassSelect.value && stepSubjectInput.value) {
+                    loadStudentsForClass(stepClassSelect.value);
+                }
+            });
+        }
+
+        async function loadStudentsForClass(selectedClass) {
+            stepStudentsBox.classList.remove("hidden");
+            const container = document.getElementById("studentsListContainer");
+            container.innerHTML = "Loading students...";
+            try {
+                const snap = await getDocs(collection(db, "users"));
+                let found = false;
+                container.innerHTML = "";
+                snap.forEach((d) => {
+                    const st = d.data();
+                    const stRoles = extractUserRoles(st);
+                    if (stRoles.includes("student") && (st.class || "").toLowerCase().includes(selectedClass.toLowerCase())) {
+                        found = true;
+                        container.innerHTML += `
+                            <div class="data-item">
+                                <div><strong>${st.name}</strong> <small style="color:gray;">(${st.email})</small></div>
+                                <select class="student-att-status" data-name="${st.name}" data-email="${st.email}" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
+                                    <option value="Present">✅ Present</option>
+                                    <option value="Absent">❌ Absent</option>
+                                    <option value="Leave">🟡 Leave</option>
+                                </select>
+                            </div>
+                        `;
+                    }
+                });
+                if (!found) {
+                    container.innerHTML = `<p style="color:gray;">Class ${selectedClass} mein koi student register nahi hai.</p>`;
+                }
+            } catch (e) {
+                container.innerHTML = "<p style='color:red;'>Error loading students.</p>";
+            }
+        }
+
+        const saveStudentsAttBtn = document.getElementById("saveStudentsAttBtn");
+        if (saveStudentsAttBtn) {
+            saveStudentsAttBtn.addEventListener("click", async () => {
+                const selectedClass = stepClassSelect.value;
+                const selectedSubject = stepSubjectInput.value;
+                const selects = document.querySelectorAll(".student-att-status");
+                const statusEl = document.getElementById("teacherAttSaveStatus");
+
+                if (selects.length === 0) return;
+
+                const dt = getFullDateTimeDetails();
+                statusEl.style.color = "black";
+                statusEl.textContent = "Saving attendance...";
 
                 try {
-                    await setDoc(doc(collection(db, "StudentGrades")), {
-                        studentEmail: email,
-                        category: category,
-                        testName: test,
-                        marks: marks,
-                        date: new Date().toLocaleDateString()
-                    });
-                    msg.style.color = "green";
-                    msg.textContent = `✅ ${category} marks successfully save ho gaye!`;
-                    document.getElementById("adminGradeStudentEmail").value = "";
-                    document.getElementById("adminTestName").value = "";
-                    document.getElementById("adminMarksObtained").value = "";
+                    for (const sel of selects) {
+                        await setDoc(doc(collection(db, "StudentAttendance")), {
+                            studentName: sel.getAttribute("data-name"),
+                            studentEmail: sel.getAttribute("data-email"),
+                            class: selectedClass,
+                            subject: selectedSubject,
+                            status: sel.value,
+                            markedBy: currentUserName,
+                            day: dt.day,
+                            month: dt.month,
+                            date: dt.date,
+                            year: dt.year,
+                            time: dt.time,
+                            fullDateTime: dt.fullFormatted,
+                            timestamp: dt.timestamp
+                        });
+                    }
+                    statusEl.style.color = "green";
+                    statusEl.textContent = `✅ Attendance saved for ${selectedClass} (${selectedSubject}) on ${dt.fullFormatted}`;
                 } catch (e) {
-                    msg.style.color = "red";
-                    msg.textContent = "Error: " + e.message;
+                    statusEl.style.color = "red";
+                    statusEl.textContent = "Error: " + e.message;
                 }
             });
         }
@@ -724,10 +959,10 @@
         const teacherSaveGradeBtn = document.getElementById("teacherSaveGradeBtn");
         if (teacherSaveGradeBtn) {
             teacherSaveGradeBtn.addEventListener("click", async () => {
-                const email = document.getElementById("teacherGradeStudentEmail").value;
+                const email = document.getElementById("teacherGradeStudentEmail").value.trim();
                 const category = document.getElementById("teacherGradeCategory").value;
-                const test = document.getElementById("teacherTestName").value;
-                const marks = document.getElementById("teacherMarksObtained").value;
+                const test = document.getElementById("teacherTestName").value.trim();
+                const marks = document.getElementById("teacherMarksObtained").value.trim();
                 const msg = document.getElementById("teacherGradeMsg");
 
                 if (!email || !test || !marks) {
@@ -736,13 +971,17 @@
                     return;
                 }
 
+                const dt = getFullDateTimeDetails();
+
                 try {
                     await setDoc(doc(collection(db, "StudentGrades")), {
                         studentEmail: email,
                         category: category,
                         testName: test,
                         marks: marks,
-                        date: new Date().toLocaleDateString()
+                        addedBy: currentUserName,
+                        date: dt.fullFormatted,
+                        timestamp: dt.timestamp
                     });
                     msg.style.color = "green";
                     msg.textContent = `✅ ${category} marks successfully save ho gaye!`;
@@ -756,7 +995,198 @@
             });
         }
 
-        // LOAD USERS FOR ADMIN / PRINCIPAL
+        // ADMIN & PRINCIPAL: View All Student Marks Added by Teachers
+        async function loadAllStudentMarksForAdmin() {
+            const listEl = document.getElementById("allStudentMarksList");
+            if (!listEl) return;
+            listEl.innerHTML = "Loading marks...";
+            try {
+                const snap = await getDocs(collection(db, "StudentGrades"));
+                allCachedMarks = [];
+                snap.forEach(d => allCachedMarks.push(d.data()));
+                allCachedMarks.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                renderFilteredMarks(allCachedMarks);
+            } catch (e) {
+                listEl.innerHTML = "<p style='color:red;'>Error loading marks.</p>";
+            }
+        }
+
+        function renderFilteredMarks(marksArray) {
+            const listEl = document.getElementById("allStudentMarksList");
+            if (!listEl) return;
+            if (marksArray.length === 0) {
+                listEl.innerHTML = "<p style='color:gray; font-size:13px;'>Abhi tak koi test ya exam marks add nahi kiye gaye.</p>";
+                return;
+            }
+            listEl.innerHTML = "";
+            marksArray.forEach(m => {
+                listEl.innerHTML += `
+                    <div class="data-item" style="border-left-color: #17a2b8;">
+                        <div>
+                            <strong>${m.testName}</strong> <span style="background:#e1f2e9; color:var(--green-dark); padding:2px 6px; border-radius:4px; font-size:11px;">${m.category || 'Test'}</span><br>
+                            <small style="color:var(--muted);">Student: <b>${m.studentEmail}</b> | Added by: ${m.addedBy || 'Teacher'}</small><br>
+                            <small style="color:gray;">Date: ${m.date || 'N/A'}</small>
+                        </div>
+                        <div style="font-weight:bold; color:var(--green-dark); font-size:15px;">${m.marks}</div>
+                    </div>
+                `;
+            });
+        }
+
+        if (document.getElementById("refreshMarksBtn")) {
+            document.getElementById("refreshMarksBtn").onclick = loadAllStudentMarksForAdmin;
+        }
+
+        if (document.getElementById("filterMarksByEmail")) {
+            document.getElementById("filterMarksByEmail").addEventListener("input", (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = allCachedMarks.filter(m => 
+                    (m.studentEmail || "").toLowerCase().includes(term) || 
+                    (m.testName || "").toLowerCase().includes(term)
+                );
+                renderFilteredMarks(filtered);
+            });
+        }
+
+        // TEACHERS ATTENDANCE: Load All Users Who Have Teacher Role (Including Dual Role Teacher + Admin)
+        async function loadAdminTeachersList() {
+            const container = document.getElementById("teacherAttendanceList");
+            if (!container) return;
+            container.innerHTML = "Loading teachers...";
+            try {
+                const snap = await getDocs(collection(db, "users"));
+                const teachers = [];
+                snap.forEach((d) => {
+                    const uData = d.data();
+                    const uRoles = extractUserRoles(uData);
+                    if (uRoles.includes("teacher")) {
+                        teachers.push({ id: d.id, data: uData, roles: uRoles });
+                    }
+                });
+
+                if (teachers.length === 0) {
+                    container.innerHTML = "<p style='color: gray;'>No teachers registered yet.</p>";
+                    return;
+                }
+                container.innerHTML = "";
+                teachers.forEach((item) => {
+                    const t = item.data;
+                    const tId = item.id;
+                    const badges = item.roles.map(r => r.toUpperCase()).join(" + ");
+                    container.innerHTML += `
+                        <div class="data-item">
+                            <div>
+                                <strong>${t.name}</strong> (${t.email}) <span style="background:#e1f2e9; color:var(--green-dark); padding:2px 6px; border-radius:4px; font-size:11px;">${badges}</span><br>
+                                <small style="color: var(--muted);">Subject: ${t.subject || 'All Subjects'} | Access: All Classes</small>
+                            </div>
+                            <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                <button type="button" onclick="markTeacherAttendance('${tId}', '${encodeURIComponent(t.name)}', '${encodeURIComponent(t.email)}', 'Present')" class="btn btn-sm" style="background: #28a745; padding: 5px 10px;">✅ Present</button>
+                                <button type="button" onclick="markTeacherAttendance('${tId}', '${encodeURIComponent(t.name)}', '${encodeURIComponent(t.email)}', 'Absent')" class="btn btn-danger btn-sm" style="padding: 5px 10px;">❌ Absent</button>
+                                <button type="button" onclick="markTeacherAttendance('${tId}', '${encodeURIComponent(t.name)}', '${encodeURIComponent(t.email)}', 'Leave')" class="btn btn-gold btn-sm" style="padding: 5px 10px;">🟡 Leave</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (e) { container.innerHTML = "<p>Error loading teachers.</p>"; }
+        }
+
+        // Global function to mark teacher attendance with full Date, Day, Month, Year & Time
+        window.markTeacherAttendance = async function(teacherId, encName, encEmail, status) {
+            if (!hasRole("principal") && !hasRole("admin")) {
+                alert("Access Denied: Sirf Principal aur Admin teachers ki attendance laga sakte hain.");
+                return;
+            }
+
+            const teacherName = decodeURIComponent(encName);
+            const teacherEmail = decodeURIComponent(encEmail);
+            const dt = getFullDateTimeDetails();
+            const statusMsg = document.getElementById("teacherAttMarkStatus");
+
+            const docId = `${teacherId}_${dt.year}_${dt.month}_${dt.date}`;
+
+            statusMsg.style.color = "black";
+            statusMsg.textContent = `Marking ${status} for ${teacherName}...`;
+
+            try {
+                await setDoc(doc(db, "TeacherAttendance", docId), {
+                    teacherId: teacherId,
+                    teacherName: teacherName,
+                    teacherEmail: teacherEmail,
+                    status: status,
+                    day: dt.day,
+                    month: dt.month,
+                    date: dt.date,
+                    year: dt.year,
+                    time: dt.time,
+                    fullDateTime: dt.fullFormatted,
+                    markedBy: `${currentUserName} (${currentUserRoles.map(r => r.toUpperCase()).join(" + ")})`,
+                    timestamp: dt.timestamp
+                });
+
+                statusMsg.style.color = "green";
+                statusMsg.textContent = `✅ ${teacherName} marked as ${status.toUpperCase()} (${dt.fullFormatted})`;
+
+                const selectedMonth = document.getElementById("attMonthFilter").value;
+                loadMonthlyTeacherAttendance(selectedMonth);
+            } catch (e) {
+                statusMsg.style.color = "red";
+                statusMsg.textContent = "Error: " + e.message;
+            }
+        };
+
+        // Load Month-Wise Teacher Attendance Records
+        const attMonthFilter = document.getElementById("attMonthFilter");
+        if (attMonthFilter) {
+            attMonthFilter.addEventListener("change", () => {
+                loadMonthlyTeacherAttendance(attMonthFilter.value);
+            });
+        }
+
+        async function loadMonthlyTeacherAttendance(monthName) {
+            const listEl = document.getElementById("monthlyTeacherAttRecords");
+            if (!listEl) return;
+            listEl.innerHTML = `Loading ${monthName} attendance records...`;
+
+            try {
+                const q = query(collection(db, "TeacherAttendance"), where("month", "==", monthName));
+                const snap = await getDocs(q);
+
+                if (snap.empty) {
+                    listEl.innerHTML = `<p style="color: gray; font-size: 13px;">${monthName} ke mahine mein abhi tak koi teacher attendance record mojood nahi hai.</p>`;
+                    return;
+                }
+
+                let records = [];
+                snap.forEach(d => records.push(d.data()));
+                records.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                listEl.innerHTML = "";
+                records.forEach(r => {
+                    let badgeColor = "#28a745";
+                    if (r.status === "Absent") badgeColor = "#d9534f";
+                    if (r.status === "Leave") badgeColor = "#e0b334";
+
+                    listEl.innerHTML += `
+                        <div class="data-item" style="border-left-color: ${badgeColor};">
+                            <div>
+                                <strong>${r.teacherName}</strong> <small style="color:var(--muted);">(${r.teacherEmail})</small><br>
+                                <span style="font-size: 12px; color: #333;">
+                                    📅 <b>Day:</b> ${r.day} | <b>Date:</b> ${r.date} ${r.month} ${r.year} | ⏰ <b>Time:</b> ${r.time}
+                                </span><br>
+                                <small style="color: gray;">Marked by: ${r.markedBy || 'Principal/Admin'}</small>
+                            </div>
+                            <span style="background: ${badgeColor}; color: white; padding: 4px 10px; border-radius: 5px; font-weight: bold; font-size: 12px;">
+                                ${r.status.toUpperCase()}
+                            </span>
+                        </div>
+                    `;
+                });
+            } catch (e) {
+                listEl.innerHTML = "<p style='color:red;'>Error loading attendance records.</p>";
+            }
+        }
+
+        // LOAD USERS FOR ADMIN / PRINCIPAL (Shows single or multiple roles)
         async function loadAllUsersList() {
             const list = document.getElementById("allUsersList");
             if (!list) return;
@@ -771,14 +1201,16 @@
                 snap.forEach((d) => {
                     const u = d.data();
                     const uId = d.id;
-                    const uRole = (u.role || "").toLowerCase();
+                    const uRoles = extractUserRoles(u);
+                    const rolesDisplay = uRoles.length > 0 ? uRoles.map(r => r.toUpperCase()).join(" + ") : "USER";
+                    const rolesEncoded = encodeURIComponent(JSON.stringify(uRoles));
 
                     let deleteBtnHtml = "";
-                    if (currentUserRole === "admin") {
-                        deleteBtnHtml = `<button onclick="moveToRecycleBin('${uId}', '${encodeURIComponent(u.name || 'N/A')}', '${encodeURIComponent(u.email || 'N/A')}', '${u.role || 'N/A'}', '${encodeURIComponent(u.class || '')}', '${encodeURIComponent(u.subject || '')}')" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">🗑️ Delete Portal</button>`;
-                    } else if (currentUserRole === "principal") {
-                        if (uRole !== "admin") {
-                            deleteBtnHtml = `<button onclick="moveToRecycleBin('${uId}', '${encodeURIComponent(u.name || 'N/A')}', '${encodeURIComponent(u.email || 'N/A')}', '${u.role || 'N/A'}', '${encodeURIComponent(u.class || '')}', '${encodeURIComponent(u.subject || '')}')" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">🗑️ Delete Portal</button>`;
+                    if (hasRole("admin")) {
+                        deleteBtnHtml = `<button onclick="moveToRecycleBin('${uId}', '${encodeURIComponent(u.name || 'N/A')}', '${encodeURIComponent(u.email || 'N/A')}', '${rolesEncoded}', '${encodeURIComponent(u.class || '')}', '${encodeURIComponent(u.subject || '')}')" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">🗑️ Delete Portal</button>`;
+                    } else if (hasRole("principal")) {
+                        if (!uRoles.includes("admin")) {
+                            deleteBtnHtml = `<button onclick="moveToRecycleBin('${uId}', '${encodeURIComponent(u.name || 'N/A')}', '${encodeURIComponent(u.email || 'N/A')}', '${rolesEncoded}', '${encodeURIComponent(u.class || '')}', '${encodeURIComponent(u.subject || '')}')" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">🗑️ Delete Portal</button>`;
                         } else {
                             deleteBtnHtml = `<span style="color: gray; font-size: 12px;">🔒 Admin Protected</span>`;
                         }
@@ -786,7 +1218,7 @@
 
                     list.innerHTML += `
                         <div class="data-item">
-                            <div><strong>${u.name || 'Unnamed'}</strong> (${u.email || 'No Email'}) - <span style="color: var(--green);">${(u.role || 'user').toUpperCase()}</span></div>
+                            <div><strong>${u.name || 'Unnamed'}</strong> (${u.email || 'No Email'}) - <span style="color: var(--green);">${rolesDisplay}</span></div>
                             ${deleteBtnHtml}
                         </div>
                     `;
@@ -796,15 +1228,21 @@
             }
         }
 
-        // MOVE USER TO RECYCLE BIN
-        window.moveToRecycleBin = async function(id, encName, encEmail, role, encClass, encSubject) {
+        // MOVE USER TO RECYCLE BIN (Preserves `roles` array)
+        window.moveToRecycleBin = async function(id, encName, encEmail, encRolesJson, encClass, encSubject) {
             const name = decodeURIComponent(encName);
             const email = decodeURIComponent(encEmail);
             const uClass = decodeURIComponent(encClass);
             const subject = decodeURIComponent(encSubject);
 
-            const targetRole = (role || "").toLowerCase();
-            if (currentUserRole === "principal" && targetRole === "admin") {
+            let parsedRoles = [];
+            try {
+                parsedRoles = JSON.parse(decodeURIComponent(encRolesJson));
+            } catch (_) {
+                parsedRoles = [];
+            }
+
+            if (hasRole("principal") && !hasRole("admin") && parsedRoles.includes("admin")) {
                 alert("Access Denied: Principal ko Admin ka portal delete karne ki ijazat nahi hai!");
                 return;
             }
@@ -815,7 +1253,8 @@
                     originalId: id,
                     name: name,
                     email: email,
-                    role: role,
+                    role: parsedRoles[0] || "user",
+                    roles: parsedRoles,
                     class: uClass,
                     subject: subject,
                     deletedAt: new Date().getTime(),
@@ -825,7 +1264,7 @@
                 await deleteDoc(doc(db, "users", id));
                 alert("Portal successfully moved to Recycle Bin!");
                 loadAllUsersList();
-                loadAdminTeachersList(currentUserRole);
+                loadAdminTeachersList();
             } catch (e) {
                 alert("Error: " + e.message);
             }
@@ -858,10 +1297,11 @@
                 snap.forEach((d) => {
                     const rec = d.data();
                     const recId = d.id;
+                    const recRoles = extractUserRoles(rec);
 
                     list.innerHTML += `
                         <div class="data-item">
-                            <div><strong>${rec.name || 'Unnamed'}</strong> (${rec.email || 'No Email'})<br><small style="color: gray;">Deleted on: ${rec.deletedDateStr || 'N/A'}</small></div>
+                            <div><strong>${rec.name || 'Unnamed'}</strong> (${rec.email || 'No Email'}) <small style="color:var(--green);">[${recRoles.map(r => r.toUpperCase()).join(" + ")}]</small><br><small style="color: gray;">Deleted on: ${rec.deletedDateStr || 'N/A'}</small></div>
                             <div style="display: flex; gap: 5px;">
                                 <button onclick="restoreUser('${recId}')" class="btn btn-gold" style="padding: 4px 8px; font-size: 11px;">🔄 Recover</button>
                                 <button onclick="permanentDeleteUser('${recId}')" class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;">❌ Perm Delete</button>
@@ -884,13 +1324,14 @@
                 }
                 const data = docSnap.data();
                 const originalId = data.originalId || id;
+                const restoredRoles = extractUserRoles(data);
 
                 await setDoc(doc(db, "users", originalId), {
                     name: data.name,
                     email: data.email,
-                    password: data.password || "123456",
-                    role: data.role,
-                    class: data.class || "",
+                    role: restoredRoles[0] || "user",
+                    roles: restoredRoles,
+                    class: data.class || (restoredRoles.includes("teacher") ? "All Classes" : ""),
                     subject: data.subject || ""
                 });
 
@@ -898,7 +1339,7 @@
                 alert("Account successfully recovered!");
                 loadRecycleBinData();
                 loadAllUsersList();
-                loadAdminTeachersList(currentUserRole);
+                loadAdminTeachersList();
             } catch (e) {
                 alert("Error recovering: " + e.message);
             }
@@ -915,31 +1356,6 @@
                 alert("Error: " + e.message);
             }
         };
-
-        // Load Teachers List
-        async function loadAdminTeachersList(userRole) {
-            const container = document.getElementById("teacherAttendanceList");
-            if (!container) return;
-            container.innerHTML = "Loading teachers...";
-            try {
-                const q = query(collection(db, "users"), where("role", "==", "teacher"));
-                const snap = await getDocs(q);
-                if (snap.empty) {
-                    container.innerHTML = "<p style='color: gray;'>No teachers registered yet.</p>";
-                    return;
-                }
-                container.innerHTML = "";
-                snap.forEach((d) => {
-                    const t = d.data();
-                    container.innerHTML += `
-                        <div class="data-item">
-                            <div><strong>${t.name}</strong><br><small style="color: var(--muted);">Class: ${t.class || 'N/A'} | Subject: ${t.subject || 'N/A'}</small></div>
-                            <span style="color: var(--green); font-weight: bold; font-size: 13px;">✅ Active</span>
-                        </div>
-                    `;
-                });
-            } catch (e) { container.innerHTML = "<p>Error loading teachers.</p>"; }
-        }
 
         // Student Portal Tab Toggles (Fee, Test, Exam buttons)
         const showFeeTabBtn = document.getElementById("showFeeTabBtn");
@@ -971,7 +1387,7 @@
             };
         }
 
-        // Student Data Loader with multi-month challan details & discount handling
+        // Student Data Loader
         async function loadStudentData(userData) {
             const card = document.getElementById("studentDataCard");
             if (card) {
@@ -1043,7 +1459,10 @@
                         const cat = (g.category || "Test").toLowerCase();
                         const htmlItem = `
                             <div class="data-item" style="margin-top: 5px; font-size: 13px;">
-                                <div><strong>${g.testName}</strong></div>
+                                <div>
+                                    <strong>${g.testName}</strong><br>
+                                    <small style="color:gray;">Added by: ${g.addedBy || 'Teacher'}</small>
+                                </div>
                                 <div>Marks: <strong>${g.marks}</strong></div>
                             </div>
                         `;
@@ -1065,11 +1484,6 @@
                 examList.innerHTML = "<p style='color: red;'>Error loading exam marks.</p>";
             }
         }
-
-        // Modals Toggle
-        const pwdModal = document.getElementById("pwdModal");
-        if (document.getElementById("openPwdModalBtn")) document.getElementById("openPwdModalBtn").onclick = () => pwdModal.classList.remove("hidden");
-        if (document.getElementById("closePwdModalBtn")) document.getElementById("closePwdModalBtn").onclick = () => pwdModal.classList.add("hidden");
     </script>
 </body>
 </html>
