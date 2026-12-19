@@ -341,6 +341,7 @@
     <div id="dashboardSection" class="container hidden">
         <div class="hero-banner">
             <div>
+                <div id="welcomeUserGreeting" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px;letter-spacing:0.02em;">Welcome!</div>
                 <h2 id="dashTitle">Academic &amp; Fee Management Portal</h2>
                 <p id="dashSubtitle">Role-isolated portal workspace.</p>
             </div>
@@ -783,17 +784,17 @@
             let defaultTab = "teacher-att";
             if (isTeacherOnly) {
                 defaultTab = "student-att";
-                document.getElementById("dashTitle").textContent = "Teacher Session Workspace";
+                document.getElementById("dashTitle").textContent = `Welcome, ${currentUserName} — Teacher Portal`;
                 document.getElementById("dashSubtitle").textContent = "Student Attendance, Student Marks & Homework / Kaam.";
             } else if (isStudentOnly) {
                 defaultTab = "check-att";
-                document.getElementById("dashTitle").textContent = "Student Session Workspace";
+                document.getElementById("dashTitle").textContent = `Welcome, ${currentUserName} — Student Portal`;
                 document.getElementById("dashSubtitle").textContent = "Check Attendance, Fee Challans & Class Homework.";
                 document.getElementById("checkAttType").value = "students";
                 document.getElementById("checkAttType").disabled = true;
                 document.getElementById("checkAttTitle").textContent = "My Attendance";
             } else {
-                document.getElementById("dashTitle").textContent = sessionBucket === "principal" ? "Principal Session Workspace" : "Admin Session Workspace";
+                document.getElementById("dashTitle").textContent = sessionBucket === "principal" ? `Welcome, ${currentUserName} — Principal Portal` : `Welcome, ${currentUserName} — Admin Portal`;
                 document.getElementById("dashSubtitle").textContent = "Full management, archives, user roles, fees, homework & attendance.";
                 document.getElementById("checkAttType").disabled = false;
                 document.getElementById("checkAttTitle").textContent = "Check Attendance (Separate Summary & Counts)";
@@ -812,6 +813,8 @@
                 document.getElementById("logoutBtn").classList.add("hidden");
                 document.getElementById("navRoleBadge").textContent = "Role: Guest";
                 document.getElementById("navSessionLabel").textContent = "Isolated Session";
+                const greetEl = document.getElementById("welcomeUserGreeting");
+                if (greetEl) greetEl.textContent = "Welcome!";
                 showFrontPage();
                 return;
             }
@@ -826,8 +829,10 @@
 
             showDashboardPage();
             document.getElementById("logoutBtn").classList.remove("hidden");
-            document.getElementById("navRoleBadge").textContent = `Role: ${currentUserRoles.map(r => r[0].toUpperCase()+r.slice(1)).join(" + ")}`;
-            document.getElementById("navSessionLabel").textContent = `Session: ${sessionBucket.toUpperCase()}`;
+            document.getElementById("navRoleBadge").textContent = `Welcome, ${currentUserName} (${currentUserRoles.map(r => r[0].toUpperCase()+r.slice(1)).join(" + ")})`;
+            document.getElementById("navSessionLabel").textContent = `Welcome ${currentUserName} • Session: ${sessionBucket.toUpperCase()}`;
+            const greetEl = document.getElementById("welcomeUserGreeting");
+            if (greetEl) greetEl.textContent = `Welcome, ${currentUserName}`;
 
             applyRoleIsolation();
 
