@@ -1,3 +1,5 @@
+Little Orien Public School & College — Management Portal (v3)
+Role-isolated portal HTML/JS code with Teacher Homework access, protected Admin delete, User Archive, Role Delete, and separate sessions.
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,7 +39,6 @@
             line-height: 1.5;
         }
 
-        /* Front Page Header (matching screenshots 1 & 2) */
         .front-header {
             background: #fff;
             border-bottom: 1px solid var(--line);
@@ -87,7 +88,6 @@
 
         .container { max-width: 1160px; margin: 22px auto; padding: 0 20px; }
 
-        /* Front Page Hero */
         .front-hero {
             background: linear-gradient(135deg, #1f6b43 0%, #2d8255 100%);
             color: #fff;
@@ -199,7 +199,6 @@
         .badge-green { background: var(--green-soft); color: var(--green-dark); }
         .badge-red { background: var(--danger-soft); color: var(--danger); }
 
-        /* Compact Side Window Chip (small, never wide) */
         .window-chip {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
@@ -228,13 +227,13 @@
 
         .hidden { display: none !important; }
         .modal { position: fixed; inset: 0; background: rgba(21, 69, 51, 0.45); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 16px; }
-        .modal-content { background: #fff; border-radius: 14px; padding: 24px; width: 100%; max-width: 540px; max-height: 85vh; overflow-y: auto; }
+        .modal-content { background: #fff; border-radius: 14px; padding: 24px; width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; }
         .login-card { max-width: 420px; margin: 40px auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: var(--shadow); }
         .status-msg { font-size: 12.5px; font-weight: 600; margin-top: 8px; }
         .text-green { color: var(--green-dark); }
         .text-red { color: var(--danger); }
         .hw-item { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 10px; background: #fafcfb; }
-        footer { text-align: center; padding: 22px; font-size: 12px; color: var(--muted); }
+        .user-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; background:#fafcfb; }
     </style>
 </head>
 <body>
@@ -307,7 +306,7 @@
             <div class="nav-logo">LO</div>
             <div>
                 <h1>Little Orien Public School &amp; College</h1>
-                <span>Management Portal</span>
+                <span id="navSessionLabel">Isolated Session</span>
             </div>
         </div>
         <div class="nav-right">
@@ -324,7 +323,7 @@
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--green-dark);">Portal Login</h3>
                 <button type="button" id="backToWelcomeBtn" class="btn btn-outline btn-sm">&larr; Front Page</button>
             </div>
-            <p class="card-sub">Enter your school email/username and password.</p>
+            <p class="card-sub">Separate sessions are maintained for Admin, Principal, Teacher, and Student.</p>
             <form id="loginForm">
                 <div class="form-group">
                     <label>Email or Username</label>
@@ -344,25 +343,29 @@
     <div id="dashboardSection" class="container hidden">
         <div class="hero-banner">
             <div>
-                <h2>Academic &amp; Fee Management Portal</h2>
-                <p>Separate teacher &amp; student attendance (7:00 AM – 2:00 PM), check attendance, archive, class homework, and fee challans.</p>
+                <h2 id="dashTitle">Academic &amp; Fee Management Portal</h2>
+                <p id="dashSubtitle">Role-isolated portal workspace.</p>
             </div>
-            <button type="button" id="openRecycleBinBtn" class="btn btn-gold hidden">&#128465; Recycle Bin</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="openArchivedUsersBtn" class="btn btn-outline btn-sm hidden">User Archive</button>
+                <button type="button" id="openRecycleBinBtn" class="btn btn-gold btn-sm hidden">&#128465; Recycle Bin</button>
+            </div>
         </div>
 
         <div class="tabs-bar" id="mainTabsBar">
-            <button type="button" class="tab-btn active" data-tab="teacher-att">Teacher Attendance</button>
-            <button type="button" class="tab-btn" data-tab="student-att">Student Attendance</button>
-            <button type="button" class="tab-btn" data-tab="check-att">Check Attendance</button>
-            <button type="button" class="tab-btn" data-tab="archive">Attendance Archive</button>
-            <button type="button" class="tab-btn" data-tab="homework">Homework / Kaam</button>
-            <button type="button" class="tab-btn" data-tab="fees">Fee Records &amp; Fine</button>
-            <button type="button" class="tab-btn" data-tab="marks">Student Marks</button>
-            <button type="button" class="tab-btn" data-tab="roles">User Roles</button>
+            <!-- Admin & Principal tabs -->
+            <button type="button" class="tab-btn role-tab" data-tab="teacher-att" data-roles="admin,principal">Teacher Attendance</button>
+            <button type="button" class="tab-btn role-tab" data-tab="student-att" data-roles="admin,principal,teacher">Student Attendance</button>
+            <button type="button" class="tab-btn role-tab" data-tab="check-att" data-roles="admin,principal,student">Check Attendance</button>
+            <button type="button" class="tab-btn role-tab" data-tab="archive" data-roles="admin,principal">Attendance Archive</button>
+            <button type="button" class="tab-btn role-tab" data-tab="homework" data-roles="admin,principal,teacher,student">Homework / Kaam</button>
+            <button type="button" class="tab-btn role-tab" data-tab="fees" data-roles="admin,principal,student">Fee Records &amp; Fine</button>
+            <button type="button" class="tab-btn role-tab" data-tab="marks" data-roles="admin,principal,teacher">Student Marks</button>
+            <button type="button" class="tab-btn role-tab" data-tab="roles" data-roles="admin,principal">User Roles</button>
         </div>
 
-        <!-- TAB 1: TEACHER ATTENDANCE -->
-        <div id="tab-teacher-att" class="tab-pane">
+        <!-- TAB 1: TEACHER ATTENDANCE (Admin/Principal only) -->
+        <div id="tab-teacher-att" class="tab-pane hidden">
             <div class="card">
                 <div class="card-header">
                     <div>
@@ -374,28 +377,17 @@
                         <span class="badge badge-green" id="clockTeacherAtt">Live</span>
                     </div>
                 </div>
-
                 <div class="form-row" style="margin-top: 14px;">
-                    <div class="form-group" style="max-width: 150px;">
-                        <label>Session</label>
-                        <input type="text" id="teacherAttSession" class="input" value="2026-2027">
-                    </div>
-                    <div class="form-group" style="max-width: 210px;">
-                        <label>Select Attendance Date</label>
-                        <input type="date" id="teacherAttDatePicker" class="input">
-                    </div>
-                    <div class="form-group">
-                        <label>Fixed Time (Live)</label>
-                        <input type="text" id="fixedTimeTeacher" class="input" readonly>
-                    </div>
+                    <div class="form-group" style="max-width: 150px;"><label>Session</label><input type="text" id="teacherAttSession" class="input" value="2026-2027"></div>
+                    <div class="form-group" style="max-width: 210px;"><label>Select Attendance Date</label><input type="date" id="teacherAttDatePicker" class="input"></div>
+                    <div class="form-group"><label>Fixed Time (Live)</label><input type="text" id="fixedTimeTeacher" class="input" readonly></div>
                 </div>
-
                 <div id="teacherAttendanceList">Select a date to load attendance buttons.</div>
                 <p id="teacherAttMarkStatus" class="status-msg text-green"></p>
             </div>
         </div>
 
-        <!-- TAB 2: STUDENT ATTENDANCE -->
+        <!-- TAB 2: STUDENT ATTENDANCE (Admin/Principal/Teacher) -->
         <div id="tab-student-att" class="tab-pane hidden">
             <div class="card">
                 <div class="card-header">
@@ -408,7 +400,6 @@
                         <span class="badge badge-green" id="clockStudentAtt">Live</span>
                     </div>
                 </div>
-
                 <div class="form-row" style="margin-top: 14px;">
                     <div class="form-group">
                         <label>Class</label>
@@ -428,27 +419,23 @@
                             <option value="Pakistan Studies">Pakistan Studies</option>
                         </select>
                     </div>
-                    <div class="form-group" style="max-width: 210px;">
-                        <label>Select Attendance Date</label>
-                        <input type="date" id="studentAttDatePicker" class="input">
-                    </div>
+                    <div class="form-group" style="max-width: 210px;"><label>Select Attendance Date</label><input type="date" id="studentAttDatePicker" class="input"></div>
                 </div>
-
                 <div id="studentAttendanceList" style="margin-bottom: 12px;">Select a date to load students.</div>
                 <button type="button" id="saveStudentsAttBtn" class="btn btn-primary hidden">Save Student Attendance</button>
                 <p id="studentAttSaveStatus" class="status-msg text-green"></p>
             </div>
         </div>
 
-        <!-- TAB 3: CHECK ATTENDANCE -->
+        <!-- TAB 3: CHECK ATTENDANCE (Admin/Principal + Student own attendance) -->
         <div id="tab-check-att" class="tab-pane hidden">
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Check Attendance (Separate Summary &amp; Counts)</div>
+                    <div class="card-title" id="checkAttTitle">Check Attendance</div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <select id="checkAttType" class="select" style="width:auto;">
-                            <option value="teachers">Teachers Attendance</option>
                             <option value="students">Students Attendance</option>
+                            <option value="teachers">Teachers Attendance</option>
                         </select>
                         <select id="checkAttMonth" class="select" style="width:auto;">
                             <option value="January">January</option><option value="February">February</option><option value="March">March</option>
@@ -469,7 +456,7 @@
             </div>
         </div>
 
-        <!-- TAB 4: ARCHIVE -->
+        <!-- TAB 4: ATTENDANCE ARCHIVE (Admin/Principal) -->
         <div id="tab-archive" class="tab-pane hidden">
             <div class="grid-2">
                 <div class="card">
@@ -493,7 +480,7 @@
             </div>
         </div>
 
-        <!-- TAB 5: HOMEWORK / KAAM -->
+        <!-- TAB 5: HOMEWORK / KAAM (Admin/Principal assign + Student view) -->
         <div id="tab-homework" class="tab-pane hidden">
             <div class="grid-2">
                 <div class="card" id="assignHomeworkCard">
@@ -533,7 +520,7 @@
             </div>
         </div>
 
-        <!-- TAB 6: FEES -->
+        <!-- TAB 6: FEES (Admin/Principal issue + Student view) -->
         <div id="tab-fees" class="tab-pane hidden">
             <div id="adminFeeArea" class="card hidden">
                 <div class="card-header"><div class="card-title">Custom Multi-Month Fee Challan Generator</div></div>
@@ -561,7 +548,7 @@
             <div id="studentFeeArea" class="card hidden"><div class="card-header"><div class="card-title">My Fee Challan</div></div><div id="studentFeeList"></div></div>
         </div>
 
-        <!-- TAB 7: MARKS -->
+        <!-- TAB 7: MARKS (Admin/Principal/Teacher) -->
         <div id="tab-marks" class="tab-pane hidden">
             <div id="teacherMarksArea" class="card hidden">
                 <div class="card-header"><div class="card-title">Add Student Marks</div></div>
@@ -578,10 +565,9 @@
                 <div class="card-header"><div class="card-title">All Student Marks</div><button type="button" id="refreshMarksBtn" class="btn btn-outline btn-sm">Refresh</button></div>
                 <div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Student</th><th>Marks</th></tr></thead><tbody id="allStudentMarksTableBody"></tbody></table></div>
             </div>
-            <div id="studentMarksArea" class="card hidden"><div class="card-header"><div class="card-title">My Marks</div></div><div id="studentMarksList"></div></div>
         </div>
 
-        <!-- TAB 8: ROLES -->
+        <!-- TAB 8: USER ROLES (Admin/Principal only, with Archive & Delete + Admin Delete Protected) -->
         <div id="tab-roles" class="tab-pane hidden">
             <div class="grid-2">
                 <div class="card" id="createUserCard">
@@ -614,8 +600,24 @@
                         <p id="adminStatus" class="status-msg"></p>
                     </form>
                 </div>
-                <div class="card"><div class="card-header"><div class="card-title">Live Directory</div></div><div id="allUsersList">Loading...</div></div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Live Directory &amp; Role Actions</div>
+                        <span class="badge">Admin Delete Protected</span>
+                    </div>
+                    <p class="card-sub">Archive or delete user roles. Admin accounts cannot be deleted.</p>
+                    <div id="allUsersList">Loading...</div>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <!-- User Archive Modal -->
+    <div id="userArchiveModal" class="modal hidden">
+        <div class="modal-content">
+            <h4 style="font-size:16px;font-weight:800;color:var(--green-dark);margin-bottom:8px;">Archived Users</h4>
+            <div id="archivedUsersList"></div>
+            <div style="text-align:right;margin-top:12px;"><button type="button" id="closeUserArchiveModalBtn" class="btn btn-outline">Close</button></div>
         </div>
     </div>
 
@@ -631,7 +633,7 @@
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDoOtmxvdFOyo2e-NmdNMDeSv9smiPbrTM",
@@ -647,7 +649,7 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
-        let currentUserRoles = [], currentUserName = "", currentUserClass = "";
+        let currentUserRoles = [], currentUserName = "", currentUserEmail = "", currentUserClass = "", sessionBucket = "guest";
 
         const extractRoles = u => {
             let r = Array.isArray(u.roles) ? u.roles.map(x => (x||"").toLowerCase().trim()).filter(Boolean) : [];
@@ -655,6 +657,14 @@
             return r;
         };
         const hasRole = r => currentUserRoles.includes(r.toLowerCase());
+
+        function getSessionBucket(roles) {
+            if (roles.includes("admin")) return "admin";
+            if (roles.includes("principal")) return "principal";
+            if (roles.includes("teacher")) return "teacher";
+            if (roles.includes("student")) return "student";
+            return "guest";
+        }
 
         function isAttendanceWindowOpen() {
             const now = new Date();
@@ -696,8 +706,7 @@
             });
 
             const tDate = document.getElementById("teacherAttDatePicker").value;
-            const canMarkTeacher = open && Boolean(tDate);
-            document.querySelectorAll(".teacher-mark-btn").forEach(b => b.classList.toggle("hidden", !canMarkTeacher));
+            document.querySelectorAll(".teacher-mark-btn").forEach(b => b.classList.toggle("hidden", !(open && Boolean(tDate))));
 
             const sDate = document.getElementById("studentAttDatePicker").value;
             const saveBtn = document.getElementById("saveStudentsAttBtn");
@@ -706,7 +715,6 @@
         }
         setInterval(syncAttendanceGates, 1000);
 
-        // Navigation between Front Page / Login / Dashboard
         function showFrontPage() {
             document.getElementById("welcomeSection").classList.remove("hidden");
             document.getElementById("portalNav").classList.add("hidden");
@@ -731,7 +739,6 @@
         document.getElementById("backToWelcomeBtn").onclick = showFrontPage;
         document.getElementById("navWelcomeBtn").onclick = () => { if (auth.currentUser) signOut(auth); showFrontPage(); };
 
-        // Tabs
         document.querySelectorAll(".tab-btn").forEach(btn => {
             btn.addEventListener("click", () => {
                 document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -743,23 +750,70 @@
             });
         });
 
-        // Login
         document.getElementById("loginForm").addEventListener("submit", async e => {
             e.preventDefault();
             let raw = document.getElementById("loginEmail").value.trim();
             if (!raw.includes("@")) raw = raw + "@school.com";
             try {
-                await setPersistence(auth, browserSessionPersistence);
+                // Separate in-memory session per tab/window (no shared browser persistence across roles)
+                await setPersistence(auth, inMemoryPersistence);
                 await signInWithEmailAndPassword(auth, raw, document.getElementById("loginPassword").value);
             } catch (err) { document.getElementById("loginStatus").textContent = "Login failed: " + err.message; }
         });
         document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
+        function applyRoleIsolation() {
+            const isAdminP = hasRole("admin") || hasRole("principal");
+            const isTeacherOnly = hasRole("teacher") && !isAdminP;
+            const isStudentOnly = hasRole("student") && !isAdminP && !hasRole("teacher");
+
+            document.querySelectorAll(".role-tab").forEach(tab => {
+                const allowed = (tab.dataset.roles || "").split(",");
+                const visible = currentUserRoles.some(r => allowed.includes(r));
+                tab.classList.toggle("hidden", !visible);
+            });
+
+            document.getElementById("openArchivedUsersBtn").classList.toggle("hidden", !isAdminP);
+            document.getElementById("openRecycleBinBtn").classList.toggle("hidden", !isAdminP);
+            document.getElementById("adminFeeArea").classList.toggle("hidden", !isAdminP);
+            document.getElementById("adminMarksArea").classList.toggle("hidden", !isAdminP);
+            document.getElementById("createUserCard").classList.toggle("hidden", !isAdminP);
+            document.getElementById("assignHomeworkCard").classList.toggle("hidden", !(isAdminP || hasRole("teacher")));
+            document.getElementById("teacherMarksArea").classList.toggle("hidden", !(isAdminP || hasRole("teacher")));
+            document.getElementById("studentFeeArea").classList.toggle("hidden", !hasRole("student"));
+
+            let defaultTab = "teacher-att";
+            if (isTeacherOnly) {
+                defaultTab = "student-att";
+                document.getElementById("dashTitle").textContent = "Teacher Session Workspace";
+                document.getElementById("dashSubtitle").textContent = "Student Attendance, Student Marks & Homework / Kaam.";
+            } else if (isStudentOnly) {
+                defaultTab = "check-att";
+                document.getElementById("dashTitle").textContent = "Student Session Workspace";
+                document.getElementById("dashSubtitle").textContent = "Check Attendance, Fee Challans & Class Homework.";
+                document.getElementById("checkAttType").value = "students";
+                document.getElementById("checkAttType").disabled = true;
+                document.getElementById("checkAttTitle").textContent = "My Attendance";
+            } else {
+                document.getElementById("dashTitle").textContent = sessionBucket === "principal" ? "Principal Session Workspace" : "Admin Session Workspace";
+                document.getElementById("dashSubtitle").textContent = "Full management, archives, user roles, fees, homework & attendance.";
+                document.getElementById("checkAttType").disabled = false;
+                document.getElementById("checkAttTitle").textContent = "Check Attendance (Separate Summary & Counts)";
+            }
+
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+            const activeBtn = document.querySelector(`.tab-btn[data-tab="${defaultTab}"]`);
+            if (activeBtn) activeBtn.classList.add("active");
+            document.getElementById("tab-" + defaultTab).classList.remove("hidden");
+        }
+
         onAuthStateChanged(auth, async user => {
             if (!user) {
-                currentUserRoles = [];
+                currentUserRoles = []; sessionBucket = "guest";
                 document.getElementById("logoutBtn").classList.add("hidden");
                 document.getElementById("navRoleBadge").textContent = "Role: Guest";
+                document.getElementById("navSessionLabel").textContent = "Isolated Session";
                 showFrontPage();
                 return;
             }
@@ -768,35 +822,38 @@
             const u = snap.data();
             currentUserRoles = extractRoles(u);
             currentUserName = u.name || "User";
+            currentUserEmail = u.email || user.email || "";
             currentUserClass = u.class || "";
+            sessionBucket = getSessionBucket(currentUserRoles);
 
             showDashboardPage();
             document.getElementById("logoutBtn").classList.remove("hidden");
             document.getElementById("navRoleBadge").textContent = `Role: ${currentUserRoles.map(r => r[0].toUpperCase()+r.slice(1)).join(" + ")}`;
+            document.getElementById("navSessionLabel").textContent = `Session: ${sessionBucket.toUpperCase()}`;
 
-            const staff = hasRole("admin") || hasRole("principal") || hasRole("teacher");
-            const adminP = hasRole("admin") || hasRole("principal");
-            document.getElementById("openRecycleBinBtn").classList.toggle("hidden", !adminP);
-            document.getElementById("adminFeeArea").classList.toggle("hidden", !adminP);
-            document.getElementById("adminMarksArea").classList.toggle("hidden", !adminP);
-            document.getElementById("createUserCard").classList.toggle("hidden", !adminP);
-            document.getElementById("teacherMarksArea").classList.toggle("hidden", !hasRole("teacher"));
-            document.getElementById("assignHomeworkCard").classList.toggle("hidden", !staff);
-            document.getElementById("studentFeeArea").classList.toggle("hidden", !hasRole("student"));
-            document.getElementById("studentMarksArea").classList.toggle("hidden", !hasRole("student"));
+            applyRoleIsolation();
 
+            const isAdminP = hasRole("admin") || hasRole("principal");
             document.getElementById("checkAttMonth").value = getLiveTimeInfo().month;
-            if (hasRole("student") && currentUserClass) document.getElementById("hwFilterClass").value = currentUserClass;
+            if (hasRole("student") && currentUserClass) {
+                document.getElementById("hwFilterClass").value = currentUserClass;
+                document.getElementById("hwFilterClass").disabled = !isAdminP;
+            }
 
-            loadTeachersList();
-            loadStudentsForClass();
+            if (isAdminP) {
+                loadTeachersList();
+                loadAllUsers();
+            }
+            if (isAdminP || hasRole("teacher")) loadStudentsForClass();
+            if (hasRole("student")) {
+                loadStudentExtras(u);
+                loadCheckAttendance();
+            }
             loadHomework();
-            if (adminP) loadAllUsers();
-            if (hasRole("student")) loadStudentExtras(u);
             syncAttendanceGates();
         });
 
-        // Teacher Attendance (date-gated + time-gated)
+        // Teacher Attendance (Admin/Principal)
         async function loadTeachersList() {
             const picked = document.getElementById("teacherAttDatePicker").value;
             if (!picked) {
@@ -804,9 +861,9 @@
                 return;
             }
             const snap = await getDocs(collection(db, "users"));
-            const teachers = snap.docs.map(d => ({ id: d.id, ...d.data(), roles: extractRoles(d.data()) })).filter(x => x.roles.includes("teacher"));
+            const teachers = snap.docs.map(d => ({ id: d.id, ...d.data(), roles: extractRoles(d.data()) })).filter(x => !x.archived && x.roles.includes("teacher"));
             document.getElementById("teacherAttendanceList").innerHTML = teachers.length ? teachers.map(t => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;flex-wrap:wrap;gap:8px;">
+                <div class="user-row">
                     <div><strong>${t.name}</strong><br><small style="color:var(--muted);">${t.email}</small></div>
                     <div style="display:flex;gap:5px;">
                         <button class="btn btn-primary btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Present')">Present</button>
@@ -831,7 +888,7 @@
             document.getElementById("teacherAttMarkStatus").textContent = `${decodeURIComponent(n)} marked ${status} on ${dt.iso} (${dt.time}).`;
         };
 
-        // Student Attendance (date-gated + time-gated)
+        // Student Attendance
         async function loadStudentsForClass() {
             const cls = document.getElementById("studentAttClassSelect").value;
             const picked = document.getElementById("studentAttDatePicker").value;
@@ -844,10 +901,10 @@
             const rows = [];
             snap.forEach(d => {
                 const s = d.data();
-                if (extractRoles(s).includes("student") && (s.class || "").toLowerCase() === cls.toLowerCase()) rows.push(s);
+                if (!s.archived && extractRoles(s).includes("student") && (s.class || "").toLowerCase() === cls.toLowerCase()) rows.push(s);
             });
             document.getElementById("studentAttendanceList").innerHTML = rows.length ? rows.map(s => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;">
+                <div class="user-row">
                     <div><strong>${s.name}</strong> <small style="color:var(--muted);">(${s.class})</small></div>
                     <select class="stu-att-sel select" style="width:auto;" data-name="${s.name}" data-email="${s.email}">
                         <option value="Present">Present</option>
@@ -877,13 +934,16 @@
             document.getElementById("studentAttSaveStatus").textContent = `Saved ${sels.length} records for ${cls} on ${dt.iso}.`;
         };
 
-        // Check Attendance
+        // Check Attendance (Student sees ONLY their own)
         async function loadCheckAttendance() {
-            const type = document.getElementById("checkAttType").value;
+            const isStudentOnly = hasRole("student") && !hasRole("admin") && !hasRole("principal") && !hasRole("teacher");
+            const type = isStudentOnly ? "students" : document.getElementById("checkAttType").value;
             const month = document.getElementById("checkAttMonth").value;
             const col = type === "students" ? "StudentAttendance" : "TeacherAttendance";
             const snap = await getDocs(query(collection(db, col), where("month", "==", month)));
-            const list = snap.docs.map(d => d.data());
+            let list = snap.docs.map(d => d.data());
+            if (isStudentOnly) list = list.filter(x => (x.studentEmail || "").toLowerCase() === currentUserEmail.toLowerCase());
+
             const present = list.filter(x => x.status === "Present").length;
             const absent = list.filter(x => x.status === "Absent").length;
             const leave = list.filter(x => x.status === "Leave").length;
@@ -904,7 +964,7 @@
         }
         document.getElementById("loadCheckAttBtn").onclick = loadCheckAttendance;
 
-        // Archive
+        // Attendance Archive
         document.getElementById("archiveSessionBtn").onclick = async () => {
             const s = document.getElementById("archiveSessionInput").value.trim();
             const scope = document.getElementById("archiveTypeSelect").value;
@@ -946,9 +1006,10 @@
             e.target.reset(); loadHomework();
         });
         async function loadHomework() {
-            const filter = document.getElementById("hwFilterClass").value;
+            const isStudentOnly = hasRole("student") && !hasRole("admin") && !hasRole("principal") && !hasRole("teacher");
+            const filter = isStudentOnly && currentUserClass ? currentUserClass : document.getElementById("hwFilterClass").value;
             const snap = await getDocs(collection(db, "ClassHomework"));
-            const items = snap.docs.map(d => d.data()).filter(x => filter === "ALL" || x.class === filter).sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
+            const items = snap.docs.map(d => d.data()).filter(x => filter === "ALL" || (x.class || "").toLowerCase() === filter.toLowerCase()).sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
             document.getElementById("homeworkFeedList").innerHTML = items.length ? items.map(h => `
                 <div class="hw-item">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><strong>${h.title}</strong><span class="badge badge-green">Class ${h.class}</span></div>
@@ -991,35 +1052,110 @@
             document.getElementById("allStudentMarksTableBody").innerHTML = snap.docs.map(d => { const m = d.data(); return `<tr><td>${m.testName}</td><td>${m.category}</td><td>${m.studentEmail}</td><td>${m.marks}</td></tr>`; }).join("");
         };
 
-        // Users & Recycle Bin
+        // Users: Create, Archive User, Delete User Role (Admin delete protected)
         document.getElementById("createUserForm").addEventListener("submit", async e => {
             e.preventDefault();
             const roles = Array.from(document.querySelectorAll(".role-checkbox:checked")).map(x => x.value);
+            if (!roles.length) return alert("Select at least one role.");
             const secApp = getApps().find(a => a.name === "Sec") || initializeApp(firebaseConfig, "Sec");
             const cred = await createUserWithEmailAndPassword(getAuth(secApp), document.getElementById("newUserEmail").value, document.getElementById("newUserPassword").value);
             await setDoc(doc(db, "users", cred.user.uid), {
                 name: document.getElementById("newUserName").value, email: document.getElementById("newUserEmail").value,
-                role: roles[0], roles, class: roles.includes("student") ? document.getElementById("newUserClass").value : ""
+                role: roles[0], roles, class: roles.includes("student") ? document.getElementById("newUserClass").value : "", archived: false
             });
             document.getElementById("adminStatus").textContent = "User created.";
             e.target.reset(); loadAllUsers();
         });
+
         async function loadAllUsers() {
             const snap = await getDocs(collection(db, "users"));
-            document.getElementById("allUsersList").innerHTML = snap.docs.map(d => { const u = d.data(); return `<div style="padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;"><strong>${u.name}</strong> <span class="badge badge-green">${(u.roles||[u.role]).join(" + ").toUpperCase()}</span><br><small style="color:var(--muted);">${u.email} ${u.class ? "• Class "+u.class : ""}</small></div>`; }).join("");
+            const users = snap.docs.map(d => ({ id: d.id, ...d.data(), roles: extractRoles(d.data()) })).filter(u => !u.archived);
+            document.getElementById("allUsersList").innerHTML = users.map(u => {
+                const isProtectedAdmin = u.roles.includes("admin");
+                const roleChips = u.roles.map(r => {
+                    const canDeleteRole = !(r === "admin");
+                    return `<span class="badge badge-green">${r.toUpperCase()} ${canDeleteRole ? `<button type="button" style="border:none;background:none;color:var(--danger);font-weight:800;cursor:pointer;margin-left:4px;" onclick="deleteUserRole('${u.id}','${r}')" title="Delete Role">&times;</button>` : `<span title="Admin Protected">&#128274;</span>`}</span>`;
+                }).join(" ");
+                return `
+                    <div class="user-row">
+                        <div>
+                            <strong>${u.name}</strong> ${roleChips}<br>
+                            <small style="color:var(--muted);">${u.email} ${u.class ? "• Class "+u.class : ""}</small>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="archiveUser('${u.id}')">Archive User</button>
+                            ${isProtectedAdmin
+                                ? `<span class="badge">Admin Protected</span>`
+                                : `<button type="button" class="btn btn-danger btn-sm" onclick="deleteUserAccount('${u.id}')">Delete User</button>`
+                            }
+                        </div>
+                    </div>`;
+            }).join("");
         }
+
+        window.deleteUserRole = async (uid, roleToRemove) => {
+            if (roleToRemove === "admin") return alert("Admin role delete is protected.");
+            const ref = doc(db, "users", uid);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) return;
+            const u = snap.data();
+            const updated = extractRoles(u).filter(r => r !== roleToRemove);
+            if (!updated.length) return alert("User must keep at least one role, or use Delete User.");
+            await setDoc(ref, { ...u, roles: updated, role: updated[0] }, { merge: true });
+            loadAllUsers();
+        };
+
+        window.archiveUser = async (uid) => {
+            const ref = doc(db, "users", uid);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) return;
+            const u = snap.data();
+            await setDoc(ref, { ...u, archived: true, archivedAt: getLiveTimeInfo().time }, { merge: true });
+            await setDoc(doc(db, "UserArchive", uid), { ...u, archived: true, archivedAt: getLiveTimeInfo().time });
+            loadAllUsers();
+        };
+
+        window.deleteUserAccount = async (uid) => {
+            const ref = doc(db, "users", uid);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) return;
+            const u = snap.data();
+            if (extractRoles(u).includes("admin")) return alert("Admin account delete is protected.");
+            await setDoc(doc(db, "RecycleBin", uid), { ...u, deletedAt: getLiveTimeInfo().time });
+            await deleteDoc(ref);
+            loadAllUsers();
+        };
+
+        document.getElementById("openArchivedUsersBtn").onclick = async () => {
+            document.getElementById("userArchiveModal").classList.remove("hidden");
+            const snap = await getDocs(collection(db, "UserArchive"));
+            document.getElementById("archivedUsersList").innerHTML = snap.empty ? "<p>No archived users.</p>" : snap.docs.map(d => {
+                const u = d.data();
+                return `<div class="user-row"><div><strong>${u.name}</strong><br><small style="color:var(--muted);">${u.email} • ${(u.roles||[u.role]).join(", ")}</small></div><button type="button" class="btn btn-primary btn-sm" onclick="restoreArchivedUser('${d.id}')">Restore</button></div>`;
+            }).join("");
+        };
+        window.restoreArchivedUser = async (uid) => {
+            const archRef = doc(db, "UserArchive", uid);
+            const snap = await getDoc(archRef);
+            if (!snap.exists()) return;
+            const u = snap.data();
+            await setDoc(doc(db, "users", uid), { ...u, archived: false }, { merge: true });
+            await deleteDoc(archRef);
+            document.getElementById("openArchivedUsersBtn").click();
+            loadAllUsers();
+        };
+        document.getElementById("closeUserArchiveModalBtn").onclick = () => document.getElementById("userArchiveModal").classList.add("hidden");
+
         document.getElementById("openRecycleBinBtn").onclick = async () => {
             document.getElementById("recycleModal").classList.remove("hidden");
             const snap = await getDocs(collection(db, "RecycleBin"));
-            document.getElementById("recycleBinList").innerHTML = snap.empty ? "<p>Empty.</p>" : snap.docs.map(d => `<div style="padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;">${d.data().name} (${d.data().email})</div>`).join("");
+            document.getElementById("recycleBinList").innerHTML = snap.empty ? "<p>Empty.</p>" : snap.docs.map(d => `<div class="user-row">${d.data().name} (${d.data().email})</div>`).join("");
         };
         document.getElementById("closeRecycleModalBtn").onclick = () => document.getElementById("recycleModal").classList.add("hidden");
 
         async function loadStudentExtras(u) {
             const fSnap = await getDocs(query(collection(db, "FeeRecords"), where("studentEmail", "==", u.email)));
-            document.getElementById("studentFeeList").innerHTML = fSnap.empty ? "<p>No fee records.</p>" : fSnap.docs.map(d => `<div><strong>${d.data().feeInfo}</strong> — ${d.data().totalAmount} PKR (${d.data().status})</div>`).join("");
-            const gSnap = await getDocs(query(collection(db, "StudentGrades"), where("studentEmail", "==", u.email)));
-            document.getElementById("studentMarksList").innerHTML = gSnap.empty ? "<p>No marks.</p>" : gSnap.docs.map(d => `<div><strong>${d.data().testName}</strong>: ${d.data().marks}</div>`).join("");
+            document.getElementById("studentFeeList").innerHTML = fSnap.empty ? "<p>No fee records.</p>" : fSnap.docs.map(d => `<div class="hw-item"><strong>${d.data().feeInfo}</strong> — ${d.data().totalAmount} PKR (${d.data().status})</div>`).join("");
         }
     </script>
 </body>
