@@ -310,6 +310,7 @@
         <div class="nav-right">
             <span class="role-pill" id="navRoleBadge">Role: Guest</span>
             <button class="btn btn-gold btn-sm" id="navWelcomeBtn">Front Page</button>
+            <button type="button" class="btn btn-outline btn-sm hidden" id="changePasswordBtn">Change Password</button>
             <button class="btn btn-danger btn-sm hidden" id="logoutBtn">Logout</button>
         </div>
     </nav>
@@ -346,6 +347,7 @@
                 <p id="dashSubtitle">Role-isolated portal workspace.</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="openUserCredsBtn" class="btn btn-outline btn-sm hidden">User Credentials</button>
                 <button type="button" id="openArchivedUsersBtn" class="btn btn-outline btn-sm hidden">User Archive</button>
                 <button type="button" id="openRecycleBinBtn" class="btn btn-gold btn-sm hidden">&#128465; Recycle Bin</button>
             </div>
@@ -611,6 +613,29 @@
         </div>
     </div>
 
+    <!-- User Credentials Modal (Admin Only) -->
+    <div id="userCredsModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 780px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="font-size:16px;font-weight:800;color:var(--green-dark);">All Users — Usernames &amp; Passwords</h4>
+                <button type="button" id="refreshUserCredsBtn" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <p class="card-sub">Jab koi user naya account banaye ya apna password change kare to yahan updated password show hoga.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Name</th><th>Email / Username</th><th>Role(s)</th><th>Password</th><th>Last Updated</th></tr>
+                    </thead>
+                    <tbody id="userCredsTableBody">
+                        <tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="text-align:right;margin-top:12px;">
+                <button type="button" id="closeUserCredsModalBtn" class="btn btn-outline">Close</button>
+            </div>
+        </div>
+    </div>
     <!-- User Archive Modal -->
     <div id="userArchiveModal" class="modal hidden">
         <div class="modal-content">
@@ -629,10 +654,36 @@
         </div>
     </div>
 
+    <!-- Change Password Modal (All Logged-In Portals) -->
+    <div id="changePasswordModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 440px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="font-size:16px;font-weight:800;color:var(--green-dark);">Change Password</h4>
+                <button type="button" id="closeChangePasswordModalBtn" class="btn btn-outline btn-sm">&times;</button>
+            </div>
+            <p class="card-sub">Firebase Authentication mein apna password update karne ke liye current password verify karein.</p>
+            <form id="changePasswordForm">
+                <div class="form-group">
+                    <label>Current Password</label>
+                    <input type="password" id="currentPasswordInput" class="input" required placeholder="Purana password">
+                </div>
+                <div class="form-group">
+                    <label>New Password (min 6 characters)</label>
+                    <input type="password" id="newPasswordInput" class="input" required minlength="6" placeholder="Naya password">
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" id="confirmNewPasswordInput" class="input" required minlength="6" placeholder="Naya password dobara likhein">
+                </div>
+                <button type="submit" id="submitChangePasswordBtn" class="btn btn-primary" style="width:100%;">Update Firebase Password</button>
+                <p id="changePasswordStatus" class="status-msg"></p>
+            </form>
+        </div>
+    </div>
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, inMemoryPersistence, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDoOtmxvdFOyo2e-NmdNMDeSv9smiPbrTM",
@@ -687,6 +738,13 @@
             const dtObj = new Date(y, m - 1, d);
             const info = getLiveTimeInfo();
             return { iso: val, year: y, month: months[m - 1], date: d, day: days[dtObj.getDay()], time: info.time, full: `${days[dtObj.getDay()]}, ${months[m - 1]} ${d}, ${y} | ${info.time}`, ts: info.ts };
+        }
+
+        
+        function isSundayDate(isoDate) {
+            if (!isoDate) return false;
+            const d = new Date(isoDate + "T00:00:00");
+            return d.getDay() === 0;
         }
 
         function syncAttendanceGates() {
@@ -772,6 +830,7 @@
                 tab.classList.toggle("hidden", !visible);
             });
 
+            document.getElementById("openUserCredsBtn").classList.toggle("hidden", !hasRole("admin"));
             document.getElementById("openArchivedUsersBtn").classList.toggle("hidden", !isAdminP);
             document.getElementById("openRecycleBinBtn").classList.toggle("hidden", !isAdminP);
             document.getElementById("adminFeeArea").classList.toggle("hidden", !isAdminP);
@@ -811,6 +870,7 @@
             if (!user) {
                 currentUserRoles = []; sessionBucket = "guest";
                 document.getElementById("logoutBtn").classList.add("hidden");
+                document.getElementById("changePasswordBtn").classList.add("hidden");
                 document.getElementById("navRoleBadge").textContent = "Role: Guest";
                 document.getElementById("navSessionLabel").textContent = "Isolated Session";
                 const greetEl = document.getElementById("welcomeUserGreeting");
@@ -829,6 +889,7 @@
 
             showDashboardPage();
             document.getElementById("logoutBtn").classList.remove("hidden");
+            document.getElementById("changePasswordBtn").classList.remove("hidden");
             document.getElementById("navRoleBadge").textContent = `Welcome, ${currentUserName} (${currentUserRoles.map(r => r[0].toUpperCase()+r.slice(1)).join(" + ")})`;
             document.getElementById("navSessionLabel").textContent = `Welcome ${currentUserName} • Session: ${sessionBucket.toUpperCase()}`;
             const greetEl = document.getElementById("welcomeUserGreeting");
@@ -863,17 +924,43 @@
                 document.getElementById("teacherAttendanceList").innerHTML = "<p style='color:var(--muted);'>Please select a date above to show attendance buttons.</p>";
                 return;
             }
+            if (isSundayDate(picked)) {
+                document.getElementById("teacherAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Sunday — Is din chhutti hai. Sunday ke din attendance nahi lag sakti.</div>";
+                document.getElementById("teacherAttMarkStatus").textContent = "Sunday selected.";
+                syncAttendanceGates();
+                return;
+            }
+            const session = document.getElementById("teacherAttSession").value.trim() || "2026-2027";
+            const attSnap = await getDocs(query(collection(db, "TeacherAttendance"), where("dateKey", "==", picked)));
+            const markedMap = {};
+            attSnap.forEach(d => {
+                const r = d.data();
+                if ((r.session || session) === session && r.teacherId) markedMap[r.teacherId] = { docId: d.id, ...r };
+            });
             const snap = await getDocs(collection(db, "users"));
             const teachers = snap.docs.map(d => ({ id: d.id, ...d.data(), roles: extractRoles(d.data()) })).filter(x => !x.archived && x.roles.includes("teacher"));
-            document.getElementById("teacherAttendanceList").innerHTML = teachers.length ? teachers.map(t => `
-                <div class="user-row">
-                    <div><strong>${t.name}</strong><br><small style="color:var(--muted);">${t.email}</small></div>
-                    <div style="display:flex;gap:5px;">
-                        <button class="btn btn-primary btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Present')">Present</button>
-                        <button class="btn btn-danger btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Absent')">Absent</button>
-                        <button class="btn btn-gold btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Leave')">Leave</button>
-                    </div>
-                </div>`).join("") : "<p style='color:var(--muted);'>No teachers found.</p>";
+            document.getElementById("teacherAttendanceList").innerHTML = teachers.length ? teachers.map(t => {
+                const existing = markedMap[t.id];
+                if (existing) {
+                    return `
+                        <div class="user-row">
+                            <div><strong>${t.name}</strong><br><small style="color:var(--muted);">${t.email}</small></div>
+                            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                                <span class="badge ${existing.status === 'Absent' ? 'badge-red' : 'badge-green'}">Marked: ${existing.status}</span>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAttendanceRecord('TeacherAttendance','${existing.docId}','teacher')">Delete</button>
+                            </div>
+                        </div>`;
+                }
+                return `
+                    <div class="user-row">
+                        <div><strong>${t.name}</strong><br><small style="color:var(--muted);">${t.email}</small></div>
+                        <div style="display:flex;gap:5px;">
+                            <button class="btn btn-primary btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Present')">Present</button>
+                            <button class="btn btn-danger btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Absent')">Absent</button>
+                            <button class="btn btn-gold btn-sm teacher-mark-btn" onclick="markTeacher('${t.id}','${encodeURIComponent(t.name)}','${encodeURIComponent(t.email)}','Leave')">Leave</button>
+                        </div>
+                    </div>`;
+            }).join("") : "<p style='color:var(--muted);'>No teachers found.</p>";
             syncAttendanceGates();
         }
         document.getElementById("teacherAttDatePicker").onchange = loadTeachersList;
@@ -881,14 +968,21 @@
         window.markTeacher = async (id, n, e, status) => {
             const dt = parsePickedDate(document.getElementById("teacherAttDatePicker").value);
             if (!dt) return alert("Select a date first.");
+            if (isSundayDate(dt.iso)) return alert("Sunday ke din attendance nahi lag sakti.");
             if (!isAttendanceWindowOpen()) return alert("Attendance is only allowed from 7:00 AM to 2:00 PM.");
             const session = document.getElementById("teacherAttSession").value.trim() || "2026-2027";
-            await setDoc(doc(db, "TeacherAttendance", `${id}_${session}_${dt.iso}`), {
+            const attRef = doc(db, "TeacherAttendance", `${id}_${session}_${dt.iso}`);
+            const existingSnap = await getDoc(attRef);
+            if (existingSnap.exists()) {
+                return alert("Is din ki attendance pehle hi lag chuki hai! Dobara lagane ke liye pehle purani attendance delete karein.");
+            }
+            await setDoc(attRef, {
                 teacherId: id, teacherName: decodeURIComponent(n), teacherEmail: decodeURIComponent(e),
                 session, dateKey: dt.iso, status, day: dt.day, month: dt.month, date: dt.date, year: dt.year, time: dt.time,
                 fullDateTime: dt.full, markedBy: currentUserName, timestamp: dt.ts
             });
             document.getElementById("teacherAttMarkStatus").textContent = `${decodeURIComponent(n)} marked ${status} on ${dt.iso} (${dt.time}).`;
+            loadTeachersList();
         };
 
         // Student Attendance
@@ -897,6 +991,29 @@
             const picked = document.getElementById("studentAttDatePicker").value;
             if (!picked) {
                 document.getElementById("studentAttendanceList").innerHTML = "<p style='color:var(--muted);'>Please select a date above to mark attendance.</p>";
+                syncAttendanceGates();
+                return;
+            }
+            if (isSundayDate(picked)) {
+                document.getElementById("studentAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Sunday — Is din chhutti hai. Sunday ke din attendance nahi lag sakti.</div>";
+                document.getElementById("studentAttSaveStatus").textContent = "Sunday selected.";
+                syncAttendanceGates();
+                return;
+            }
+            const attSnap = await getDocs(query(collection(db, "StudentAttendance"), where("dateKey", "==", picked)));
+            const markedList = attSnap.docs.map(d => ({ docId: d.id, ...d.data() })).filter(x => (x.class || "").toLowerCase() === cls.toLowerCase());
+            if (markedList.length > 0) {
+                document.getElementById("studentAttendanceList").innerHTML = `
+                    <div class='hw-item' style='border-color:#b8d8c8;background:var(--green-soft);color:var(--green-dark);font-weight:700;margin-bottom:10px;'>
+                        Is din (${picked}) ki Class ${cls} attendance pehle hi lag chuki hai! Dobara lagane ke liye neeche se Delete karein.
+                    </div>` + markedList.map(r => `
+                        <div class="user-row">
+                            <div><strong>${r.studentName}</strong> <small style="color:var(--muted);">(${r.class} • ${r.subject || "General"})</small></div>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <span class="badge ${r.status === 'Absent' ? 'badge-red' : 'badge-green'}">${r.status}</span>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAttendanceRecord('StudentAttendance','${r.docId}','student')">Delete</button>
+                            </div>
+                        </div>`).join("");
                 syncAttendanceGates();
                 return;
             }
@@ -923,9 +1040,16 @@
         document.getElementById("saveStudentsAttBtn").onclick = async () => {
             const dt = parsePickedDate(document.getElementById("studentAttDatePicker").value);
             if (!dt) return alert("Select a date first.");
+            if (isSundayDate(dt.iso)) return alert("Sunday ke din attendance nahi lag sakti.");
             if (!isAttendanceWindowOpen()) return alert("Attendance is only allowed from 7:00 AM to 2:00 PM.");
-            const sels = document.querySelectorAll(".stu-att-sel");
             const cls = document.getElementById("studentAttClassSelect").value;
+            const existingSnap = await getDocs(query(collection(db, "StudentAttendance"), where("dateKey", "==", dt.iso)));
+            const already = existingSnap.docs.some(d => (d.data().class || "").toLowerCase() === cls.toLowerCase());
+            if (already) {
+                return alert(`Class ${cls} ki ${dt.iso} wali attendance pehle hi lag chuki hai!`);
+            }
+            const sels = document.querySelectorAll(".stu-att-sel");
+            if (!sels.length) return alert("No students available to save.");
             const sub = document.getElementById("studentAttSubjectSelect").value;
             for (const sel of sels) {
                 await setDoc(doc(collection(db, "StudentAttendance")), {
@@ -935,6 +1059,7 @@
                 });
             }
             document.getElementById("studentAttSaveStatus").textContent = `Saved ${sels.length} records for ${cls} on ${dt.iso}.`;
+            loadStudentsForClass();
         };
 
         // Check Attendance (Student sees ONLY their own)
@@ -944,7 +1069,7 @@
             const month = document.getElementById("checkAttMonth").value;
             const col = type === "students" ? "StudentAttendance" : "TeacherAttendance";
             const snap = await getDocs(query(collection(db, col), where("month", "==", month)));
-            let list = snap.docs.map(d => d.data());
+            let list = snap.docs.map(d => ({ _docId: d.id, ...d.data() }));
             if (isStudentOnly) list = list.filter(x => (x.studentEmail || "").toLowerCase() === currentUserEmail.toLowerCase());
 
             const present = list.filter(x => x.status === "Present").length;
@@ -956,14 +1081,19 @@
                 <span class="badge badge-red">Absent: ${absent}</span>
                 <span class="badge">Leave: ${leave}</span>
             `;
-            document.getElementById("checkAttTableBody").innerHTML = list.length ? list.map((r, i) => `
+            const canDeleteAtt = hasRole("admin") || hasRole("principal") || hasRole("teacher");
+            document.getElementById("checkAttTableBody").innerHTML = list.length ? list.map((r, i) => {
+                const statusBadge = isSundayDate(r.dateKey) ? `<span class="badge badge-red">Sunday</span>` : `<span class="badge ${r.status === 'Absent' ? 'badge-red' : 'badge-green'}">${r.status}</span>`;
+                const delBtn = (canDeleteAtt && r._docId) ? `<button type="button" class="btn btn-danger btn-sm" style="margin-left:6px;" onclick="deleteAttendanceRecord('${col}','${r._docId}','check')">Delete</button>` : "";
+                return `
                 <tr>
                     <td>${i + 1}</td>
                     <td><strong>${type === "students" ? r.studentName : r.teacherName}</strong><br><small style="color:var(--muted);">${type === "students" ? r.studentEmail : r.teacherEmail}</small></td>
                     <td>${type === "students" ? (r.class || "") + " • " + (r.subject || "") : "Teacher"}</td>
                     <td>${r.fullDateTime || r.dateKey || ""}</td>
-                    <td><span class="badge ${r.status === 'Absent' ? 'badge-red' : 'badge-green'}">${r.status}</span></td>
-                </tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">No records found for ${month}.</td></tr>`;
+                    <td>${statusBadge}${delBtn}</td>
+                </tr>`;
+            }).join("") : `<tr><td colspan="5" style="color:var(--muted);">No records found for ${month}.</td></tr>`;
         }
         document.getElementById("loadCheckAttBtn").onclick = loadCheckAttendance;
 
@@ -1062,8 +1192,11 @@
             if (!roles.length) return alert("Select at least one role.");
             const secApp = getApps().find(a => a.name === "Sec") || initializeApp(firebaseConfig, "Sec");
             const cred = await createUserWithEmailAndPassword(getAuth(secApp), document.getElementById("newUserEmail").value, document.getElementById("newUserPassword").value);
+            const info = getLiveTimeInfo();
             await setDoc(doc(db, "users", cred.user.uid), {
                 name: document.getElementById("newUserName").value, email: document.getElementById("newUserEmail").value,
+                password: document.getElementById("newUserPassword").value,
+                passwordUpdatedAt: `${info.month} ${info.date}, ${info.year} | ${info.time}`,
                 role: roles[0], roles, class: roles.includes("student") ? document.getElementById("newUserClass").value : "", archived: false
             });
             document.getElementById("adminStatus").textContent = "User created.";
@@ -1160,6 +1293,109 @@
             const fSnap = await getDocs(query(collection(db, "FeeRecords"), where("studentEmail", "==", u.email)));
             document.getElementById("studentFeeList").innerHTML = fSnap.empty ? "<p>No fee records.</p>" : fSnap.docs.map(d => `<div class="hw-item"><strong>${d.data().feeInfo}</strong> — ${d.data().totalAmount} PKR (${d.data().status})</div>`).join("");
         }
+
+        const cpModal = document.getElementById("changePasswordModal");
+        const cpForm = document.getElementById("changePasswordForm");
+        const cpStatus = document.getElementById("changePasswordStatus");
+        document.getElementById("changePasswordBtn").onclick = () => {
+            cpStatus.textContent = "";
+            cpStatus.className = "status-msg";
+            cpForm.reset();
+            cpModal.classList.remove("hidden");
+        };
+        document.getElementById("closeChangePasswordModalBtn").onclick = () => cpModal.classList.add("hidden");
+        cpForm.addEventListener("submit", async e => {
+            e.preventDefault();
+            const user = auth.currentUser;
+            if (!user || !user.email) {
+                cpStatus.textContent = "Pehle login karein.";
+                cpStatus.className = "status-msg text-red";
+                return;
+            }
+            const curPw = document.getElementById("currentPasswordInput").value;
+            const newPw = document.getElementById("newPasswordInput").value;
+            const confPw = document.getElementById("confirmNewPasswordInput").value;
+            if (newPw.length < 6) {
+                cpStatus.textContent = "Naya password kam az kam 6 characters ka hona chahiye.";
+                cpStatus.className = "status-msg text-red";
+                return;
+            }
+            if (newPw !== confPw) {
+                cpStatus.textContent = "New Password aur Confirm Password match nahi kar rahe.";
+                cpStatus.className = "status-msg text-red";
+                return;
+            }
+            const submitBtn = document.getElementById("submitChangePasswordBtn");
+            submitBtn.disabled = true;
+            cpStatus.textContent = "Verifying current password...";
+            cpStatus.className = "status-msg";
+            try {
+                const credential = EmailAuthProvider.credential(user.email, curPw);
+                await reauthenticateWithCredential(user, credential);
+                await updatePassword(user, newPw);
+                const info = getLiveTimeInfo();
+                await setDoc(doc(db, "users", user.uid), {
+                    password: newPw,
+                    passwordUpdatedAt: `${info.month} ${info.date}, ${info.year} | ${info.time}`
+                }, { merge: true });
+                cpStatus.textContent = "Password Firebase Authentication mein update ho gaya! Agli login naye password se hogi.";
+                cpStatus.className = "status-msg text-green";
+                cpForm.reset();
+            } catch (err) {
+                let msg = err.message;
+                if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") msg = "Current password galat hai.";
+                else if (err.code === "auth/weak-password") msg = "Naya password bohot weak hai.";
+                else if (err.code === "auth/too-many-requests") msg = "Bohat zyada attempts ho gayi hain, thori der baad try karein.";
+                cpStatus.textContent = "Error: " + msg;
+                cpStatus.className = "status-msg text-red";
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+
+        async function loadUserCredentials() {
+            const tbody = document.getElementById("userCredsTableBody");
+            tbody.innerHTML = "<tr><td colspan='5' style='color:var(--muted);'>Loading...</td></tr>";
+            try {
+                const snap = await getDocs(collection(db, "users"));
+                const users = snap.docs.map(d => ({ id: d.id, ...d.data(), roles: extractRoles(d.data()) }));
+                tbody.innerHTML = users.length ? users.map(u => `
+                    <tr>
+                        <td><strong>${u.name || "—"}</strong>${u.archived ? " <span class='badge badge-red'>Archived</span>" : ""}</td>
+                        <td>${u.email || "—"}</td>
+                        <td>${u.roles.map(r => r.toUpperCase()).join(", ")}</td>
+                        <td><code>${u.password || "Not saved yet"}</code></td>
+                        <td style="font-size:12px;color:var(--muted);">${u.passwordUpdatedAt || "—"}</td>
+                    </tr>`).join("") : "<tr><td colspan='5' style='color:var(--muted);'>No users found.</td></tr>";
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan='5' class='text-red'>Error: ${err.message}</td></tr>`;
+            }
+        }
+        document.getElementById("openUserCredsBtn").onclick = () => {
+            if (!hasRole("admin")) return alert("Only Admin can view user credentials.");
+            document.getElementById("userCredsModal").classList.remove("hidden");
+            loadUserCredentials();
+        };
+        document.getElementById("refreshUserCredsBtn").onclick = loadUserCredentials;
+        document.getElementById("closeUserCredsModalBtn").onclick = () => document.getElementById("userCredsModal").classList.add("hidden");
+
+
+        window.deleteAttendanceRecord = async (collectionName, docId, source) => {
+            if (!(hasRole("admin") || hasRole("principal") || hasRole("teacher"))) {
+                return alert("Sirf Admin, Principal ya Teacher attendance delete kar sakte hain.");
+            }
+            if (!confirm("Kya aap waqai is attendance record ko delete karna chahte hain?")) return;
+            try {
+                await deleteDoc(doc(db, collectionName, docId));
+                if (source === "teacher") loadTeachersList();
+                else if (source === "student") loadStudentsForClass();
+                else loadCheckAttendance();
+            } catch (err) {
+                alert("Delete failed: " + err.message);
+            }
+        };
+
     </script>
 </body>
 </html>
