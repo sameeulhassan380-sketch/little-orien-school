@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Little Orien Public School &amp; College | Management Portal</title>
     <meta name="theme-color" content="#1e5c45">
+    <meta name="google-site-verification" content="google21cdf4495e9cc5f5.html">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -386,6 +387,35 @@
                 <div id="teacherAttendanceList">Select a date to load attendance buttons.</div>
                 <p id="teacherAttMarkStatus" class="status-msg text-green"></p>
             </div>
+
+            <div class="card" id="holidayManagerCard">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">School Holidays Manager (Eid / Special Chhutti)</div>
+                        <div class="card-sub" style="margin-bottom:0;">Admin aur Principal kisi date ya range par chhutti description ke saath add kar sakte hain. Holiday wale din Teacher aur Student attendance block rahegi.</div>
+                    </div>
+                    <span class="badge">Admin &amp; Principal</span>
+                </div>
+                <form id="holidayForm" style="margin-top: 12px;">
+                    <div class="form-row">
+                        <div class="form-group" style="max-width: 190px;">
+                            <label>Start Date</label>
+                            <input type="date" id="holidayStartDate" class="input" required>
+                        </div>
+                        <div class="form-group" style="max-width: 190px;">
+                            <label>End Date (Optional)</label>
+                            <input type="date" id="holidayEndDate" class="input">
+                        </div>
+                        <div class="form-group">
+                            <label>Description / Reason</label>
+                            <input type="text" id="holidayDescInput" class="input" required placeholder="e.g. Eid-ul-Fitr Holidays, Winter Break">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-gold">Add Holiday</button>
+                    <p id="holidayStatusMsg" class="status-msg text-green"></p>
+                </form>
+                <div id="holidaysList" style="margin-top: 14px;">Loading holidays...</div>
+            </div>
         </div>
 
         <!-- TAB 2: STUDENT ATTENDANCE (Admin/Principal/Teacher) -->
@@ -747,6 +777,80 @@
             return d.getDay() === 0;
         }
 
+        
+        function getTodayIso() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+        
+        let holidaysCache = {}; // dateKey -> { id, dateKey, description, createdBy }
+        function expandDateRange(startIso, endIso) {
+            if (!startIso) return [];
+            const s = new Date(startIso + "T00:00:00");
+            const e = endIso ? new Date(endIso + "T00:00:00") : new Date(startIso + "T00:00:00");
+            if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return [startIso];
+            const out = [];
+            const cur = new Date(s);
+            while (cur <= e && out.length < 62) {
+                const y = cur.getFullYear();
+                const m = String(cur.getMonth() + 1).padStart(2, "0");
+                const d = String(cur.getDate()).padStart(2, "0");
+                out.push(`${y}-${m}-${d}`);
+                cur.setDate(cur.getDate() + 1);
+            }
+            return out;
+        }
+        function getHolidayInfo(isoDate) {
+            if (!isoDate) return null;
+            return holidaysCache[isoDate] || null;
+        }
+        async function loadHolidays() {
+            holidaysCache = {};
+            try {
+                const snap = await getDocs(collection(db, "SchoolHolidays"));
+                const items = [];
+                snap.forEach(d => {
+                    const r = d.data();
+                    const key = r.dateKey || d.id;
+                    holidaysCache[key] = { id: d.id, dateKey: key, ...r };
+                    items.push({ id: d.id, dateKey: key, ...r });
+                });
+                items.sort((a, b) => (a.dateKey || "").localeCompare(b.dateKey || ""));
+                const listEl = document.getElementById("holidaysList");
+                if (!listEl) return;
+                const canManage = hasRole("admin") || hasRole("principal");
+                listEl.innerHTML = items.length ? items.map(h => `
+                    <div class="user-row">
+                        <div>
+                            <strong>${h.dateKey}</strong> <span class="badge badge-red">Holiday</span><br>
+                            <span style="font-size:13px;">${h.description || "School Holiday"}</span><br>
+                            <small style="color:var(--muted);">Added by: ${h.createdBy || "Admin"}</small>
+                        </div>
+                        ${canManage ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteHolidayRecord('${h.id}')">Remove</button>` : ""}
+                    </div>
+                `).join("") : "<p style='color:var(--muted);'>Koi special holiday add nahi hui.</p>";
+            } catch (err) {
+                const listEl = document.getElementById("holidaysList");
+                if (listEl) listEl.innerHTML = `<p class='text-red'>Holidays load error: ${err.message}</p>`;
+            }
+        }
+        window.deleteHolidayRecord = async (docId) => {
+            if (!(hasRole("admin") || hasRole("principal"))) return alert("Sirf Admin ya Principal holiday remove kar sakte hain.");
+            if (!confirm("Kya aap is holiday ko remove karna chahte hain?")) return;
+            await deleteDoc(doc(db, "SchoolHolidays", docId));
+            await loadHolidays();
+            if (hasRole("admin") || hasRole("principal")) loadTeachersList();
+            if (hasRole("admin") || hasRole("principal") || hasRole("teacher")) loadStudentsForClass();
+        };
+
+        function isFutureDate(isoDate) {
+            if (!isoDate) return false;
+            return isoDate > getTodayIso();
+        }
+
         function syncAttendanceGates() {
             const info = getLiveTimeInfo();
             const open = isAttendanceWindowOpen();
@@ -762,7 +866,12 @@
                 el.className = `window-chip ${open ? "window-open" : "window-closed"}`;
             });
 
-            const tDate = document.getElementById("teacherAttDatePicker").value;
+            const todayIso = getTodayIso();
+            const tPicker = document.getElementById("teacherAttDatePicker");
+            const sPicker = document.getElementById("studentAttDatePicker");
+            if (tPicker) tPicker.max = todayIso;
+            if (sPicker) sPicker.max = todayIso;
+            const tDate = tPicker.value;
             document.querySelectorAll(".teacher-mark-btn").forEach(b => b.classList.toggle("hidden", !(open && Boolean(tDate))));
 
             const sDate = document.getElementById("studentAttDatePicker").value;
@@ -917,6 +1026,36 @@
             syncAttendanceGates();
         });
 
+
+        const holidayFormEl = document.getElementById("holidayForm");
+        if (holidayFormEl) {
+            holidayFormEl.addEventListener("submit", async e => {
+                e.preventDefault();
+                if (!(hasRole("admin") || hasRole("principal"))) return alert("Sirf Admin ya Principal holiday add kar sakte hain.");
+                const startIso = document.getElementById("holidayStartDate").value;
+                const endIso = document.getElementById("holidayEndDate").value;
+                const desc = document.getElementById("holidayDescInput").value.trim();
+                if (!startIso || !desc) return alert("Date aur description dono zaroori hain.");
+                if (endIso && endIso < startIso) return alert("End date start date se pehle nahi ho sakti.");
+                const dates = expandDateRange(startIso, endIso);
+                const info = getLiveTimeInfo();
+                for (const dtKey of dates) {
+                    await setDoc(doc(db, "SchoolHolidays", dtKey), {
+                        dateKey: dtKey,
+                        description: desc,
+                        createdBy: currentUserName,
+                        createdAt: `${info.month} ${info.date}, ${info.year} | ${info.time}`,
+                        timestamp: info.ts
+                    });
+                }
+                document.getElementById("holidayStatusMsg").textContent = `${dates.length} din ki holiday (${desc}) save ho gayi.`;
+                holidayFormEl.reset();
+                await loadHolidays();
+                loadTeachersList();
+                loadStudentsForClass();
+            });
+        }
+
         // Teacher Attendance (Admin/Principal)
         async function loadTeachersList() {
             const picked = document.getElementById("teacherAttDatePicker").value;
@@ -927,6 +1066,19 @@
             if (isSundayDate(picked)) {
                 document.getElementById("teacherAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Sunday — Is din chhutti hai. Sunday ke din attendance nahi lag sakti.</div>";
                 document.getElementById("teacherAttMarkStatus").textContent = "Sunday selected.";
+                syncAttendanceGates();
+                return;
+            }
+            if (isFutureDate(picked)) {
+                document.getElementById("teacherAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Future Date — Aane wale din (" + picked + ") ki attendance abhi nahi lag sakti.</div>";
+                document.getElementById("teacherAttMarkStatus").textContent = "Future date blocked.";
+                syncAttendanceGates();
+                return;
+            }
+            const tHol = getHolidayInfo(picked);
+            if (tHol) {
+                document.getElementById("teacherAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Holiday (" + picked + ") — " + (tHol.description || "School Holiday") + ". Is din attendance nahi lag sakti.</div>";
+                document.getElementById("teacherAttMarkStatus").textContent = "Holiday blocked.";
                 syncAttendanceGates();
                 return;
             }
@@ -969,6 +1121,12 @@
             const dt = parsePickedDate(document.getElementById("teacherAttDatePicker").value);
             if (!dt) return alert("Select a date first.");
             if (isSundayDate(dt.iso)) return alert("Sunday ke din attendance nahi lag sakti.");
+            const sSaveHol = getHolidayInfo(dt.iso);
+            if (sSaveHol) return alert("Holiday (" + dt.iso + "): " + (sSaveHol.description || "Chhutti") + " — Attendance nahi lag sakti.");
+            if (isFutureDate(dt.iso)) return alert("Aane wale din (" + dt.iso + ") ki attendance abhi nahi lag sakti.");
+            const hInfo = getHolidayInfo(dt.iso);
+            if (hInfo) return alert("Holiday (" + dt.iso + "): " + (hInfo.description || "Chhutti") + " — Attendance nahi lag sakti.");
+            if (isFutureDate(dt.iso)) return alert("Aane wale din (" + dt.iso + ") ki attendance abhi nahi lag sakti.");
             if (!isAttendanceWindowOpen()) return alert("Attendance is only allowed from 7:00 AM to 2:00 PM.");
             const session = document.getElementById("teacherAttSession").value.trim() || "2026-2027";
             const attRef = doc(db, "TeacherAttendance", `${id}_${session}_${dt.iso}`);
@@ -997,6 +1155,19 @@
             if (isSundayDate(picked)) {
                 document.getElementById("studentAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Sunday — Is din chhutti hai. Sunday ke din attendance nahi lag sakti.</div>";
                 document.getElementById("studentAttSaveStatus").textContent = "Sunday selected.";
+                syncAttendanceGates();
+                return;
+            }
+            if (isFutureDate(picked)) {
+                document.getElementById("studentAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Future Date — Aane wale din (" + picked + ") ki attendance abhi nahi lag sakti.</div>";
+                document.getElementById("studentAttSaveStatus").textContent = "Future date blocked.";
+                syncAttendanceGates();
+                return;
+            }
+            const sHol = getHolidayInfo(picked);
+            if (sHol) {
+                document.getElementById("studentAttendanceList").innerHTML = "<div class='hw-item' style='border-color:#f3c4bf;background:var(--danger-soft);color:var(--danger);font-weight:700;'>Holiday (" + picked + ") — " + (sHol.description || "School Holiday") + ". Is din attendance nahi lag sakti.</div>";
+                document.getElementById("studentAttSaveStatus").textContent = "Holiday blocked.";
                 syncAttendanceGates();
                 return;
             }
@@ -1083,7 +1254,8 @@
             `;
             const canDeleteAtt = hasRole("admin") || hasRole("principal") || hasRole("teacher");
             document.getElementById("checkAttTableBody").innerHTML = list.length ? list.map((r, i) => {
-                const statusBadge = isSundayDate(r.dateKey) ? `<span class="badge badge-red">Sunday</span>` : `<span class="badge ${r.status === 'Absent' ? 'badge-red' : 'badge-green'}">${r.status}</span>`;
+                const holBadge = getHolidayInfo(r.dateKey);
+                const statusBadge = holBadge ? `<span class="badge badge-red" title="${holBadge.description || 'Holiday'}">Holiday: ${holBadge.description || "Chhutti"}</span>` : (isSundayDate(r.dateKey) ? `<span class="badge badge-red">Sunday</span>` : `<span class="badge ${r.status === 'Absent' ? 'badge-red' : 'badge-green'}">${r.status}</span>`);
                 const delBtn = (canDeleteAtt && r._docId) ? `<button type="button" class="btn btn-danger btn-sm" style="margin-left:6px;" onclick="deleteAttendanceRecord('${col}','${r._docId}','check')">Delete</button>` : "";
                 return `
                 <tr>
